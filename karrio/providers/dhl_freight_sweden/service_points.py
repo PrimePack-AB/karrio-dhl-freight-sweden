@@ -14,6 +14,7 @@ import karrio.core.errors as errors
 import karrio.core.models as models
 import karrio.providers.dhl_freight_sweden.error as error
 import karrio.providers.dhl_freight_sweden.lookup as lookup
+import karrio.providers.dhl_freight_sweden.shipment.create as shipment_create
 import karrio.providers.dhl_freight_sweden.units as provider_units
 import karrio.providers.dhl_freight_sweden.utils as provider_utils
 
@@ -32,6 +33,9 @@ DEFAULT_MAX_ITEMS = 10
 REQUIRED_SERVICE_TYPES: typing.Dict[str, str] = {
     provider_units.ShippingService.dhl_freight_sweden_parcel_connect_b2c.name: "parcel:pick-up",
 }
+# The in-band ``status`` of the error body synthesized for a code no window
+# point carries.
+SERVICE_POINT_CODE_NOT_FOUND = "SERVICE_POINT_CODE_NOT_FOUND"
 
 
 class ServicePointServiceError(errors.ShippingSDKDetailedError):
@@ -100,6 +104,129 @@ def service_points_request(
     return lib.Serializable(request, provider_utils.to_dict, dict(service=service))
 
 
+def code_resolution_request(
+    resolution: dict,
+    settings: provider_utils.Settings,
+) -> lib.Serializable:
+    """Build the nearest lookup that resolves a booking's service point code.
+
+    ``resolution`` is the spec ``shipment_request`` stashes for the
+    ``dhl_freight_sweden_service_point_code`` option. The lookup is anchored
+    on the booking's recipient address, asks for
+    ``SERVICE_POINT_CODE_WINDOW_SIZE`` nearest points, names the booked
+    service so its ``REQUIRED_SERVICE_TYPES`` drop applies, and passes the
+    booking's first parcel so the piece capacity filter applies.
+    """
+    return service_points_request(
+        dict(
+            address=resolution["address"],
+            max_items=provider_units.SERVICE_POINT_CODE_WINDOW_SIZE,
+            service=resolution["service"],
+            parcel=resolution["parcel"],
+        ),
+        settings,
+    )
+
+
+def match_service_point_code(
+    points: typing.List[dict], code: str
+) -> typing.Optional[dict]:
+    """The first of ``points`` whose identifier matches the booking's code.
+
+    The code's shape selects the field: a ``servicePointId``-shaped code
+    (product manual v5.26 §10.14.2.2 p232) matches the unique
+    ``service_point_id``, and any other code the ``id``, where a bare
+    four-digit code also matches the ``SE-nnnn00`` id whose terminal form it
+    is (§10.14.2.1 p231). Both sides are stripped and uppercased, and
+    several matching points resolve to the first in the response's carrier
+    distance order.
+    """
+    normalized = str(code).strip().upper()
+
+    if shipment_create.SERVICE_POINT_LOCATOR_SERVICE_POINT_ID.fullmatch(normalized):
+        return next(
+            (
+                point
+                for point in points
+                if str(point.get("service_point_id") or "").strip().upper()
+                == normalized
+            ),
+            None,
+        )
+
+    return next(
+        (point for point in points if _point_id_matches(normalized, point.get("id"))),
+        None,
+    )
+
+
+def _point_id_matches(code: str, point_id: typing.Any) -> bool:
+    normalized = str(point_id or "").strip().upper()
+
+    if normalized == code:
+        return True
+
+    located = shipment_create.SERVICE_POINT_TERMINAL_ID.fullmatch(normalized)
+    return located is not None and located["located"] == code
+
+
+def service_point_options(point: dict) -> dict:
+    """The explicit service point options that book ``point``.
+
+    ``locker`` maps to ``ParcelStation`` and every other location type to
+    ``ParcelShop``; the booking builder then applies the per-product id
+    semantics to the ``id``, reducing a ``SE-nnnn00`` id to its four-digit
+    terminal form for 103.
+    """
+    address = point.get("address") or {}
+    return {
+        "dhl_freight_sweden_service_point": point.get("id"),
+        "dhl_freight_sweden_service_point_type": (
+            provider_units.PartySubType.ParcelStation.value
+            if point.get("type") == provider_units.LocationType.locker.value
+            else provider_units.PartySubType.ParcelShop.value
+        ),
+        "dhl_freight_sweden_service_point_name": point.get("name"),
+        "dhl_freight_sweden_service_point_street": address.get("street"),
+        "dhl_freight_sweden_service_point_city": address.get("city"),
+        "dhl_freight_sweden_service_point_postal_code": address.get("postal_code"),
+        "dhl_freight_sweden_service_point_country_code": address.get("country_code"),
+    }
+
+
+def service_point_code_not_found_body(
+    code: str, points: typing.List[dict]
+) -> dict:
+    """The in-band error body for a code no window point carries.
+
+    The body follows the locator's own ``status``/``errorMessage``
+    convention, so the shared error parser turns it into a ``Message``
+    whose code is ``SERVICE_POINT_CODE_NOT_FOUND`` and whose message lists
+    the ids and ``servicePointId`` values the window did carry.
+    """
+    ids = [str(point.get("id")) for point in points if point.get("id")]
+    service_point_ids = [
+        str(point.get("service_point_id"))
+        for point in points
+        if point.get("service_point_id")
+    ]
+
+    return dict(
+        status=SERVICE_POINT_CODE_NOT_FOUND,
+        errorMessage=(
+            f"No service point within the "
+            f"{provider_units.SERVICE_POINT_CODE_WINDOW_SIZE} nearest to the "
+            f"recipient matches the service point code {str(code).strip()!r}"
+            + lib.identity(f"; window ids: {', '.join(ids)}" if ids else "")
+            + lib.identity(
+                f"; servicePointIds: {', '.join(service_point_ids)}"
+                if service_point_ids
+                else ""
+            )
+        ),
+    )
+
+
 def parse_service_points_response(
     _response: lib.Deserializable[typing.Union[dict, list]],
     settings: provider_utils.Settings,
@@ -150,8 +277,9 @@ def _normalize_service_point(point: dict) -> dict:
     The point carries its location flat (``street``, ``cityName`` and sibling
     address fields, plus ``latitude``/``longitude``); the dict groups them into
     ``address`` and ``coordinates`` so they map one-to-one onto the PUDO
-    options. Both identifiers are kept: the sandbox accepts either at booking,
-    and which one DHL consumes downstream is unresolved.
+    options. Both identifiers are kept: 109 books the ``id`` (DHL's
+    2026-10-13 clarification) and 103 its four-digit terminal form, while the
+    unique ``service_point_id`` disambiguates a shared ``id``.
     """
     return provider_utils.to_dict(
         {
