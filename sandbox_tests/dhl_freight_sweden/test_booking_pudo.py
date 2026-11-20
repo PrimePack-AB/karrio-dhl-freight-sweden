@@ -5,6 +5,12 @@ candidate with an id, a complete address, and a sub type the connector accepts
 for the destination, and books it as the AccessPoint party addressed by the
 lookup's ``id``: 103 within SE and 109 from SE to PL (payer code 022, SENT
 free) and DK (payer code 022).
+
+The ``..._service_point_code`` tests book the same lanes through the implicit
+resolution instead: the payload carries only the chosen point's ``id`` under
+``dhl_freight_sweden_service_point_code``, and the connector runs the nearest
+lookup and synthesizes the explicit options itself. Each consumes one booking
+from the budget and is never retried after a rejection.
 """
 
 import unittest
@@ -90,6 +96,51 @@ class TestSandboxBookingPudo(unittest.TestCase):
                 parcels=[booking.PARCEL],
                 options=dict(
                     **booking.service_point_options(point),
+                    dhl_freight_sweden_payer_code="022",
+                ),
+            ),
+        )
+
+    def test_book_103_service_point_code_se(self):
+        booking.require_booking(self, self.session, "103", "SE")
+        point = self.nearest_point(
+            "service-points-code-103-se", "103", booking.RECIPIENTS["SE"]
+        )
+
+        booking.book(
+            self,
+            self.session,
+            self.gateway,
+            "103",
+            dict(
+                service="103",
+                shipper=booking.SHIPPER,
+                recipient=booking.RECIPIENTS["SE"],
+                parcels=[booking.PARCEL],
+                options={
+                    "dhl_freight_sweden_service_point_code": point["id"],
+                },
+            ),
+        )
+
+    def test_book_109_service_point_code_dk(self):
+        booking.require_booking(self, self.session, "109", "DK")
+        point = self.nearest_point(
+            "service-points-code-109-dk", "109", booking.RECIPIENTS["DK"]
+        )
+
+        booking.book(
+            self,
+            self.session,
+            self.gateway,
+            "109",
+            dict(
+                service="109",
+                shipper=booking.SHIPPER,
+                recipient=booking.RECIPIENTS["DK"],
+                parcels=[booking.PARCEL],
+                options=dict(
+                    dhl_freight_sweden_service_point_code=point["id"],
                     dhl_freight_sweden_payer_code="022",
                 ),
             ),
