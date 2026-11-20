@@ -3,15 +3,18 @@
 import typing
 import urllib.parse
 
+import attr
 import karrio.lib as lib
 import karrio.api.proxy as proxy
 import karrio.core.models as models
 import karrio.mappers.dhl_freight_sweden.settings as provider_settings
 import karrio.providers.dhl_freight_sweden.address as provider_address
 import karrio.providers.dhl_freight_sweden.product_matches as provider_product_matches
+import karrio.providers.dhl_freight_sweden.service_points as provider_service_points
 import karrio.providers.dhl_freight_sweden.units as provider_units
 import karrio.providers.dhl_freight_sweden.utils as provider_utils
 import karrio.schemas.dhl_freight_sweden.print_request_by_id as dhl_freight_sweden_print
+from karrio.providers.dhl_freight_sweden.shipment import shipment_request
 from karrio.universal.mappers.rating_proxy import RatingMixinProxy
 
 
@@ -70,13 +73,32 @@ class Proxy(proxy.Proxy):
         The shipment id only exists once the booking response returns, so the
         by-id print request is completed here with the runtime id and posted
         to ``/print/printdocumentsbyid`` — the booked shipment is not re-sent.
-        Three config-gated pre-flights run first, product matches, the
-        notification guard, and then address validation; their warnings travel
-        to the parser as optional trailing elements. The product matches and
-        notification modes come from the shipment's check options in the
-        request context when set, and from the connection settings otherwise.
+        A request carrying the service point code resolution spec is resolved
+        first: the nearest lookup anchored on the recipient runs, and the
+        request is rebuilt through the pure builder with the matched point's
+        explicit options, or the booking stops on an in-band error body
+        before any request leaves the proxy. Three config-gated pre-flights
+        run next, product matches, the notification guard, and then address
+        validation; their warnings travel to the parser as optional trailing
+        elements. The product matches and notification modes come from the
+        shipment's check options in the request context when set, and from
+        the connection settings otherwise.
         """
         ctx = request.ctx or {}
+        resolution = ctx.get("service_point_code")
+        if resolution:
+            rebuilt, failure = self._resolve_service_point_code(resolution)
+            if rebuilt is None:
+                assert failure is not None
+                return lib.Deserializable(
+                    [failure, "{}"],
+                    lambda responses: [
+                        provider_utils.to_dict(response) for response in responses
+                    ],
+                    ctx,
+                )
+            request = rebuilt
+            ctx = request.ctx or {}
         headers = {
             "Content-Type": "application/json",
             "client-key": self.settings.client_key,
@@ -149,6 +171,68 @@ class Proxy(proxy.Proxy):
                 provider_utils.to_dict(response) for response in responses
             ],
             ctx,
+        )
+
+    def _resolve_service_point_code(
+        self, resolution: dict
+    ) -> typing.Tuple[typing.Optional[lib.Serializable], typing.Optional[dict]]:
+        """Resolve the code option into the explicit options, or fail in-band.
+
+        The nearest lookup runs with the ruled parameters; a hit drops the
+        code option, injects the family options derived from the matched
+        point, and rebuilds the request through the pure builder, so every
+        existing booking guard runs unchanged on the synthesized details. A
+        miss, a locator in-band error, or a lookup that raises instead
+        returns an error body in the locator's own ``status``/
+        ``errorMessage`` convention, which the shared error parser turns
+        into a ``Message``; no booking request leaves the proxy.
+        """
+        try:
+            points, messages = provider_service_points.parse_service_points_response(
+                self.find_service_points(
+                    provider_service_points.code_resolution_request(
+                        resolution, self.settings
+                    )
+                ),
+                self.settings,
+            )
+        except Exception as exception:
+            return None, dict(
+                status="SHIPPING_SDK_INTERNAL_ERROR",
+                errorMessage=str(exception),
+            )
+
+        if messages:
+            return None, dict(
+                status=messages[0].code, errorMessage=messages[0].message
+            )
+
+        point = provider_service_points.match_service_point_code(
+            points, resolution["code"]
+        )
+        if point is None:
+            return (
+                None,
+                provider_service_points.service_point_code_not_found_body(
+                    resolution["code"], points
+                ),
+            )
+
+        payload = typing.cast(models.ShipmentRequest, resolution["payload"])
+        return (
+            shipment_request(
+                attr.evolve(
+                    payload,
+                    options={
+                        key: value
+                        for key, value in (payload.options or {}).items()
+                        if key != provider_units.SERVICE_POINT_CODE_OPTION
+                    }
+                    | provider_service_points.service_point_options(point),
+                ),
+                self.settings,
+            ),
+            None,
         )
 
     def schedule_pickup(self, request: lib.Serializable) -> lib.Deserializable[dict]:
