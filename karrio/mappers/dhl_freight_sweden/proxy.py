@@ -204,7 +204,11 @@ class Proxy(proxy.Proxy):
 
         if messages:
             return None, dict(
-                status=messages[0].code, errorMessage=messages[0].message
+                status=messages[0].code,
+                errorMessage="; ".join(
+                    [messages[0].message]
+                    + [f"{message.code}: {message.message}" for message in messages[1:]]
+                ),
             )
 
         point = provider_service_points.match_service_point_code(
