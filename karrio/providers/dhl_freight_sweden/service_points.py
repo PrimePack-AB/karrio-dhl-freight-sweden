@@ -25,7 +25,10 @@ ACCEPTED_PAYLOAD_KEYS = frozenset(
 # points to get the most accurat reply."
 DEFAULT_MAX_ITEMS = 10
 # Product manual v5.26 §10.14.2.2 p232: for 109 only shops and stations with
-# service type "parcel:pick-up" can be selected.
+# service type "parcel:pick-up" can be selected. §10.14.2.1 p231 (103)
+# documents no serviceTypes rule — its response-field table lists id, name,
+# street, postalCode, cityName, and featureCodes only — so a 103 lookup
+# keeps every location type and code membership checks distance only.
 REQUIRED_SERVICE_TYPES: typing.Dict[str, str] = {
     provider_units.ShippingService.dhl_freight_sweden_parcel_connect_b2c.name: "parcel:pick-up",
 }
