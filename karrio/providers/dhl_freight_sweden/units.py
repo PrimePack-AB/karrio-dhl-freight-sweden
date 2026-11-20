@@ -947,6 +947,12 @@ ACCESS_POINT_TYPE_NAMES: typing.FrozenSet[str] = frozenset(
     ]
 )
 
+# The code option resolves within this many nearest points (product owner
+# ruling 2026-11-20); ten is also the manual's own search recommendation
+# (§5.12 p57).
+SERVICE_POINT_CODE_WINDOW_SIZE = 10
+SERVICE_POINT_CODE_OPTION = "dhl_freight_sweden_service_point_code"
+
 
 class ShippingOption(lib.Enum):
     """DHL Freight shipping options."""
@@ -1008,6 +1014,13 @@ class ShippingOption(lib.Enum):
     )
     dhl_freight_sweden_service_point_country_code = lib.OptionEnum(
         "servicepointCountryCode", str, meta=dict(category="PUDO")
+    )
+    # Connector-behavior option: a lookup identifier the proxy resolves
+    # against the nearest service points at booking time, synthesizing the
+    # options above. It rides the request context like the check options
+    # below and never reaches DHL.
+    dhl_freight_sweden_service_point_code = lib.OptionEnum(
+        "servicepointCode", str, meta=dict(category="PUDO")
     )
 
     # Print page layout override (PageTypeEnum).
