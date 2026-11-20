@@ -86,6 +86,38 @@ def _check_phone_number_policy_option(payload: models.ShipmentRequest) -> None:
     )
 
 
+def _check_service_point_code_conflict(options) -> None:
+    code = options.dhl_freight_sweden_service_point_code.state
+
+    if not code or not str(code).strip():
+        return
+
+    explicit = sorted(
+        name
+        for name in provider_units.SERVICE_POINT_FAMILY_OPTIONS
+        if getattr(options, name).state
+    )
+
+    if not any(explicit):
+        return
+
+    raise ServicePointCodeError(
+        f"Options {provider_units.SERVICE_POINT_CODE_OPTION} and "
+        f"{', '.join(explicit)} cannot be combined; pass the code alone and "
+        "the connector fills the service point options from the nearest lookup",
+        details={
+            name: dict(
+                code="conflict",
+                message=(
+                    "the service point code replaces the explicit "
+                    "service point options"
+                ),
+            )
+            for name in (provider_units.SERVICE_POINT_CODE_OPTION, *explicit)
+        },
+    )
+
+
 class DeclarationCurrencyError(errors.ShippingSDKDetailedError):
     """Raised when commodity value currencies conflict with the declaration."""
 
@@ -118,6 +150,12 @@ class ServicePointDetailsError(errors.ShippingSDKDetailedError):
 
 class ServicePointIdError(errors.ShippingSDKDetailedError):
     """Raised when a service point id has the wrong shape for the product."""
+
+    code = "SHIPPING_SDK_FIELD_ERROR"
+
+
+class ServicePointCodeError(errors.ShippingSDKDetailedError):
+    """Raised when the service point code option is combined with an explicit service point option."""
 
     code = "SHIPPING_SDK_FIELD_ERROR"
 
@@ -476,6 +514,7 @@ def shipment_request(
         package_options=packages.options,
         initializer=provider_units.shipping_options_initializer,
     )
+    _check_service_point_code_conflict(options)
 
     _check_destination(service, dict(shipper=shipper, recipient=recipient))
     _check_lane(service, shipper.country_code, recipient.country_code)
@@ -712,6 +751,7 @@ def shipment_request(
             print_options=provider_utils.to_dict(print_options),
             notification_check=options.dhl_freight_sweden_notification_check.state,
             product_matches_check=options.dhl_freight_sweden_product_matches_check.state,
+            service_point_code=_service_point_code_resolution(options, recipient, payload),
             separate_agreement=separate_agreement_lane(provider_utils.to_dict(request)),
             customs_omitted=lib.identity(
                 dict(
@@ -1612,6 +1652,38 @@ def _additional_information(
         )
         for entry in entries
     ]
+
+
+def _service_point_code_resolution(
+    options, recipient, payload: models.ShipmentRequest
+) -> typing.Optional[dict]:
+    """The spec the proxy resolves the service point code option through.
+
+    Carries the caller's code, the recipient address the nearest lookup is
+    anchored on (already parent-country normalized), the booked karrio
+    service name so the 109 ``parcel:pick-up`` drop applies, the first
+    parcel for the piece capacity filter, and the payload itself, which the
+    proxy enriches with the matched point's explicit options and rebuilds
+    through this builder.
+    """
+    code = options.dhl_freight_sweden_service_point_code.state
+
+    if not code or not str(code).strip():
+        return None
+
+    return dict(
+        code=str(code).strip(),
+        address=dict(
+            street=recipient.address_line1,
+            additional_address_info=recipient.address_line2,
+            city=recipient.city,
+            postal_code=recipient.postal_code,
+            country_code=recipient.country_code,
+        ),
+        service=provider_units.ShippingService.map(payload.service).name_or_key,
+        parcel=lib.to_dict(next(iter(payload.parcels or []), None)),
+        payload=payload,
+    )
 
 
 # Manual v5.26 §10.14.2.1 p231 and IFTMIN v3.7 Appendix A p59: for 103 the

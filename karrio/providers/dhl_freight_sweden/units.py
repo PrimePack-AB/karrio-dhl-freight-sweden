@@ -952,6 +952,17 @@ ACCESS_POINT_TYPE_NAMES: typing.FrozenSet[str] = frozenset(
 # (§5.12 p57).
 SERVICE_POINT_CODE_WINDOW_SIZE = 10
 SERVICE_POINT_CODE_OPTION = "dhl_freight_sweden_service_point_code"
+# The explicit service point options the code option replaces; both present
+# is a booking-time conflict.
+SERVICE_POINT_FAMILY_OPTIONS: typing.Tuple[str, ...] = (
+    "dhl_freight_sweden_service_point",
+    "dhl_freight_sweden_service_point_type",
+    "dhl_freight_sweden_service_point_name",
+    "dhl_freight_sweden_service_point_street",
+    "dhl_freight_sweden_service_point_city",
+    "dhl_freight_sweden_service_point_postal_code",
+    "dhl_freight_sweden_service_point_country_code",
+)
 
 
 class ShippingOption(lib.Enum):
