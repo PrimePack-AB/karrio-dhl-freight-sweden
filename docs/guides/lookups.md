@@ -106,6 +106,9 @@ Any other key, including `parcels` and `piece`, raises a field error naming it b
 | `coordinates` | `{latitude, longitude}` | display and sorting |
 | `service_types` | DHL service types, e.g. `parcel:pick-up` | 109 needs `parcel:pick-up` |
 
+A booking can also run this lookup implicitly: the `dhl_freight_sweden_service_point_code` shipment option carries one point identifier, and the connector anchors the lookup on the booking's recipient address, asks for ten points, names the booked service, and sends the booking's first parcel as the `piece`, then fills the service point options from the matched point.
+The matching rules by code shape and the failure shapes a code-resolved booking can take are documented with the [booking rules](../concepts/booking-rules.md#access-points).
+
 ## Parcel input
 
 Both lookups take karrio parcel dicts, the same shape as `ShipmentRequest.parcels`: product matches a list under `parcels`, each becoming one piece criterion, and service points one parcel under `parcel`.

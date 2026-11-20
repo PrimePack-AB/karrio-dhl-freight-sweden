@@ -141,6 +141,20 @@ The connector does not check the point's service types.
 For 109 the manual allows only shops and stations with service type `parcel:pick-up` (§10.14.2.2 p232).
 A service points lookup with `service` `dhl_freight_sweden_parcel_connect_b2c` drops other points (see [Lookups](../guides/lookups.md#service-points)), but booking does not re-check the service types of the id it is given; the sandbox booked 109 to the HU locker 8013-118530, whose lookup entry lists only `parcel:pick-up-unregistered` ([booking-2906761289-109-se-hu.json](../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906761289-109-se-hu.json)).
 
+The `dhl_freight_sweden_service_point_code` option books to a chosen point without the seven explicit options: the connector calls the nearest lookup anchored on the recipient address, with ten points, the booked service, and the first parcel as the capacity filter, and fills the explicit options from the matched point (see [Lookups](../guides/lookups.md#service-points) for the response fields).
+The option is never sent to DHL, and it conflicts with the explicit family: both present fails at build time with `ServicePointCodeError` naming the code option and the offending explicit options, before any lookup or booking call.
+The lookup runs inside the booking, so it carries the recipient address exactly as the request states it and asks for the ten nearest points, which the manual recommends (§5.12 p57); a point beyond that window needs the explicit options instead.
+
+The code's shape selects the field it matches: a `servicePointId`-shaped value (for example `8009-591371`, §10.14.2.2 p232) matches the lookup's unique `service_point_id`, and any other value the `id`, where a bare four-digit code also matches the `SE-nnnn00` id whose terminal form it is (§10.14.2.1 p231).
+Comparison strips and uppercases both sides.
+Ids are not unique per point — Åland's five Posti points share `3201` and PL's `101` covers several shops — so several matches resolve to the first in the response, which is the carrier's distance order, and the booking payload still carries the `id` as any explicit-options booking would.
+The sub type follows the matched point's location type: `locker` books as `ParcelStation`, every other type as `ParcelShop`.
+
+The connector rebuilds the request through the pure builder with the synthesized options, so every rule on this page applies unchanged to a code-resolved booking: the per-product id semantics, the sub type eligibility table, the postal-code territory and exclusion rules, and the country checks.
+A failure in any of them surfaces as that rule's own error, with the lookup already spent.
+A code no window point carries, or an empty window, fails with no booking request as a `Message` with code `SERVICE_POINT_CODE_NOT_FOUND` whose text lists the ids and `servicePointId` values the window carried; a locator in-band error or a failed lookup surfaces the same way, as the locator's own message.
+For 103 the manual documents no serviceTypes rule (§10.14.2.1 p231 lists id, name, street, postalCode, cityName, and featureCodes only), so a 103 code membership checks distance alone.
+
 ## SENT
 
 Lanes with the shipper or the recipient in PL carry SENT entries under the shipment's `additionalInformation`.

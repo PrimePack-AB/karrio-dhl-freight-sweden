@@ -188,7 +188,7 @@ Service Point B2C (103) serves Sweden and Parcel Connect B2C (109) serves the co
 The two lookups are called on the proxy, because karrio has no unified interface for them, and [Service-point lookups](docs/guides/lookups.md) documents their inputs and outputs and a REST-only variant.
 
 The connector does not pick the point itself: the rules that narrow which points DHL accepts are specific to DHL Freight Sweden's own API — the 109 lookup keeps only `parcel:pick-up` service points (§10.14.2.2 p232) — and DHL checks no id against its registry at booking, as the accepted booking with the invented access point id 777777 shows ([label-2906788449](tests/dhl_freight_sweden/fixtures/sandbox/label-2906788449-109-se-dk-unregistered-access-point-id.json)), so a wrong choice would misroute rather than fail.
-Distance limits and locker fit stay the merchant's to set.
+Distance limits and locker fit stay the merchant's to set, and booking by code below resolves a caller-chosen code without choosing a point.
 A one-click booking that chooses the point itself may come later.
 
 ### Find eligible products
@@ -262,6 +262,22 @@ return {
 For 103 the connector sends the point's four-digit terminal id, 9820 for SE-982000, as the product manual requires (§10.14.2.1 p231), and for 109 the lookup's `id` field as the AccessPoint party id, refusing a `servicePointId`-shaped value (§10.14.2.2 p232, [booking-2906785361](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906785361-109-se-dk-lookup-id.json)); [Booking rules](docs/concepts/booking-rules.md#access-points) gives the details.
 The recipient address stays on the request beside the AccessPoint party.
 When DHL rejects the AccessPoint party, take the next candidate, but only when the response carries no booking id, because booking is not idempotent.
+
+### Book to the point by code
+
+Pass the point's identifier alone as `dhl_freight_sweden_service_point_code` and the connector fills the seven options itself: it calls `findnearestservicepoints` anchored on the recipient address, asks for the ten nearest points, names the booked service so the 109 `parcel:pick-up` drop applies, and sends the first parcel as the capacity filter (§5.12 p57, §10.14.2.2 p232).
+
+```python
+options = {"dhl_freight_sweden_service_point_code": "8009-591371"}
+```
+
+The code's shape picks the field it is matched against: a `servicePointId`-shaped value such as `8009-591371` matches the lookup's unique `service_point_id`, and anything else the `id`, where a bare four-digit value also matches the `SE-nnnn00` id whose terminal form it is (§10.14.2.1 p231).
+Comparison strips and uppercases both sides, and several points sharing one `id` (Åland's `3201`, PL's `101`) resolve to the first in the carrier's distance order; the party still books the point's `id`, so the ambiguity is the same one the explicit options carry.
+The access-point sub type follows the matched point's location type, `locker` booking as `ParcelStation` and every other type as `ParcelShop`, and the rebuilt request then passes through the same id checks, eligibility tables, and guards as an explicit-options booking.
+
+The option conflicts with the explicit family: both present fails before any request with `ServicePointCodeError` naming the code option and the offending explicit options.
+A code no window point carries fails with no booking request, as a `Message` with code `SERVICE_POINT_CODE_NOT_FOUND` whose text lists the ids and `servicePointId` values the window did carry; a locator error or a failed lookup surfaces the same way, as the locator's own message.
+A point beyond the ten nearest is still reachable through the explicit family options above, which is the escape hatch for a deliberate far-point choice.
 
 ## Choosing a product
 
@@ -419,6 +435,7 @@ An excluded booking fails with `ExcludedDestinationError` keyed by the party's `
 | -------- | ------ | --------- |
 | `dhl_freight_sweden_payer_code` | string | The terms-of-delivery code, see payer codes above |
 | `dhl_freight_sweden_service_point`, `..._type`, `..._name`, `..._street`, `..._city`, `..._postal_code`, `..._country_code` | string | The AccessPoint party, see service-point delivery |
+| `dhl_freight_sweden_service_point_code` | string | A lookup identifier the connector resolves against the ten nearest points, filling the service point options from the match; conflicts with them; never sent to DHL |
 | `dhl_freight_sweden_customs_handling_full_service`, `..._standard` | boolean | Customs services, see customs services |
 | `dhl_freight_sweden_customs_own_declaration`, `..._joint_declaration` | boolean | Customs services, with the identifier in `..._id` |
 | `dhl_freight_sweden_customs_procedure_code` | string, 4 characters | The commodity procedure code, 1042 by default |
@@ -459,6 +476,7 @@ The connector checks these rules before it sends a booking, and each fails with 
 | `JointDeclarationDestinationError` | the joint declaration across the EU VAT area border to a recipient country other than NO or CH | `dhl_freight_sweden_customs_joint_declaration` |
 | `PayerCodeError` | no valid payer code, or 023 on 109 without the joint declaration | the option, `customs.incoterm`, or `dhl_freight_sweden_customs_joint_declaration` |
 | `ServicePointDetailsError` | an incomplete AccessPoint party | the missing service-point option |
+| `ServicePointCodeError` | the service point code option together with any explicit `dhl_freight_sweden_service_point*` option | the code option and the explicit options |
 | `ServicePointEligibilityError` | a sub type or product without that access point, or a type name as id | the service-point option |
 | `ServicePointCountryError` | a 103 service point outside SE, or a 109 service point outside the recipient's country on a lane from or to a country outside the EU | `dhl_freight_sweden_service_point_country_code` |
 | `ServicePointIdError` | a 103 id that is neither SE-nnnn00 nor a four-digit terminal id, or a 109 id shaped like the lookup's `servicePointId` instead of its `id` | the service-point option |
