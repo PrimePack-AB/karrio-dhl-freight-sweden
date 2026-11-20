@@ -143,6 +143,11 @@ def match_service_point_code(
     """
     normalized = str(code).strip().upper()
 
+    # The spec builder drops a blank code; it matches nothing here either,
+    # not even a point without an id.
+    if not normalized:
+        return None
+
     if shipment_create.SERVICE_POINT_LOCATOR_SERVICE_POINT_ID.fullmatch(normalized):
         return next(
             (
