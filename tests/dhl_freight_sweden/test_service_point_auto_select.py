@@ -285,6 +285,22 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
                     messages[0].message.startswith(prefix), messages[0].message
                 )
 
+    def test_create_shipment_lookup_refused(self):
+        with patch("karrio.mappers.dhl_freight_sweden.proxy.lib.request") as mock:
+            mock.side_effect = answers(http_error(403, LocatorForbidden))
+            details, messages = (
+                karrio.Shipment.create(models.ShipmentRequest(**AutoSelectPayload109))
+                .from_(gateway)
+                .parse()
+            )
+
+        self.assertEqual(mock.call_count, 1)
+        self.assertIsNone(details)
+        self.assertEqual(
+            [(message.code, message.message) for message in messages],
+            [("Error", "Client key not authorized")],
+        )
+
     def test_create_shipment_other_service_ignores_auto_select(self):
         payload = _with_options(ShipmentPayload102, AUTO_SELECT)
         request = gateway.mapper.create_shipment_request(
@@ -430,6 +446,11 @@ LocatorNoMatch = """{
 
 LocatorUnavailable = """{
   "errorMessage": "Service temporarily unavailable",
+  "status": "Error"
+}"""
+
+LocatorForbidden = """{
+  "errorMessage": "Client key not authorized",
   "status": "Error"
 }"""
 

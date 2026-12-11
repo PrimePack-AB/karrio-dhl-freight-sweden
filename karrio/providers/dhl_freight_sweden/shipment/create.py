@@ -292,7 +292,13 @@ def parse_shipment_response(
     instruction = (booking or {}).get("transportInstruction") or {}
     tracking_number = instruction.get("id")
     details = lib.identity(
-        _extract_details(instruction, printed, tracking_number, settings)
+        _extract_details(
+            instruction,
+            printed,
+            tracking_number,
+            settings,
+            (_response.ctx or {}).get("service_point"),
+        )
         if tracking_number
         else None
     )
@@ -379,6 +385,7 @@ def _extract_details(
     printed: typing.Optional[dict],
     tracking_number: str,
     settings: provider_utils.Settings,
+    service_point: typing.Optional[dict] = None,
 ) -> models.ShipmentDetails:
     instruction = lib.to_object(
         dhl_freight_sweden_res.TransportInstructionType, instruction_data
@@ -399,6 +406,7 @@ def _extract_details(
             shipment_identifiers=[tracking_number],
             carrier_tracking_link=settings.tracking_url.format(tracking_number),
             product_code=str(product_code) if product_code is not None else None,
+            **lib.identity(dict(service_point=service_point) if service_point else {}),
         ),
     )
 
@@ -752,6 +760,9 @@ def shipment_request(
             notification_check=options.dhl_freight_sweden_notification_check.state,
             product_matches_check=options.dhl_freight_sweden_product_matches_check.state,
             service_point_code=_service_point_code_resolution(options, recipient, payload),
+            service_point_auto_select=_service_point_auto_select(
+                options, recipient, payload
+            ),
             separate_agreement=separate_agreement_lane(provider_utils.to_dict(request)),
             customs_omitted=lib.identity(
                 dict(
@@ -1671,8 +1682,37 @@ def _service_point_code_resolution(
     if not code or not str(code).strip():
         return None
 
+    return dict(code=str(code).strip(), **_service_point_lookup_anchor(recipient, payload))
+
+
+def _service_point_auto_select(
+    options, recipient, payload: models.ShipmentRequest
+) -> typing.Optional[dict]:
+    """The spec the proxy books the first nearest point through.
+
+    Set only when the auto-select option is true on 103 or 109 and the
+    shipment carries neither a service point code nor any explicit service
+    point option, so a code or an explicit point wins. It carries the same
+    lookup anchor as the code resolution spec.
+    """
+    service = provider_units.ShippingService.map(payload.service).name_or_key
+
+    if (
+        options.dhl_freight_sweden_service_point_auto_select.state is not True
+        or service not in provider_units.SERVICE_POINT_AUTO_SELECT_SERVICES
+        or str(options.dhl_freight_sweden_service_point_code.state or "").strip()
+        or any(
+            getattr(options, name).state
+            for name in provider_units.SERVICE_POINT_FAMILY_OPTIONS
+        )
+    ):
+        return None
+
+    return _service_point_lookup_anchor(recipient, payload)
+
+
+def _service_point_lookup_anchor(recipient, payload: models.ShipmentRequest) -> dict:
     return dict(
-        code=str(code).strip(),
         address=dict(
             street=recipient.address_line1,
             additional_address_info=recipient.address_line2,

@@ -952,6 +952,7 @@ ACCESS_POINT_TYPE_NAMES: typing.FrozenSet[str] = frozenset(
 # (§5.12 p57).
 SERVICE_POINT_CODE_WINDOW_SIZE = 10
 SERVICE_POINT_CODE_OPTION = "dhl_freight_sweden_service_point_code"
+SERVICE_POINT_AUTO_SELECT_OPTION = "dhl_freight_sweden_service_point_auto_select"
 # The explicit service point options the code option replaces; both present
 # is a booking-time conflict.
 SERVICE_POINT_FAMILY_OPTIONS: typing.Tuple[str, ...] = (
@@ -962,6 +963,14 @@ SERVICE_POINT_FAMILY_OPTIONS: typing.Tuple[str, ...] = (
     "dhl_freight_sweden_service_point_city",
     "dhl_freight_sweden_service_point_postal_code",
     "dhl_freight_sweden_service_point_country_code",
+)
+# The products the auto-select option books to the first lookup point
+# (Service Point B2C 103 and Parcel Connect B2C 109); others ignore it.
+SERVICE_POINT_AUTO_SELECT_SERVICES: typing.FrozenSet[str] = frozenset(
+    {
+        ShippingService.dhl_freight_sweden_service_point_b2c.name,
+        ShippingService.dhl_freight_sweden_parcel_connect_b2c.name,
+    }
 )
 
 
@@ -1032,6 +1041,12 @@ class ShippingOption(lib.Enum):
     # below and never reaches DHL.
     dhl_freight_sweden_service_point_code = lib.OptionEnum(
         "servicepointCode", str, meta=dict(category="PUDO")
+    )
+    # Connector-behavior option: with no code and no explicit point, the
+    # proxy books 103 and 109 to the first point of the nearest lookup the
+    # code option uses. Ignored on other products; never reaches DHL.
+    dhl_freight_sweden_service_point_auto_select = lib.OptionEnum(
+        "servicepointAutoSelect", bool, meta=dict(category="PUDO")
     )
 
     # Print page layout override (PageTypeEnum).

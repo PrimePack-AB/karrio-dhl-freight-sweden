@@ -37,6 +37,7 @@ FLAG_OPTIONS = {
     "dhl_freight_sweden_sent_free",
     "dhl_freight_sweden_ekaer_free",
     "dhl_freight_sweden_uit_free",
+    "dhl_freight_sweden_service_point_auto_select",
 }
 TRUE_SPELLINGS = [True, "true", "TRUE", " True ", "1", 1, "yes", "Yes"]
 FALSE_SPELLINGS = [False, "false", "FALSE", " False ", "0", 0, "no", "No"]

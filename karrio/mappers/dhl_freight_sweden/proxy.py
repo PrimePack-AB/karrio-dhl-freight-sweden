@@ -99,6 +99,22 @@ class Proxy(proxy.Proxy):
                 )
             request = rebuilt
             ctx = request.ctx or {}
+        auto_select = ctx.get("service_point_auto_select")
+        if auto_select:
+            rebuilt, service_point, failure = self._auto_select_service_point(
+                auto_select
+            )
+            if rebuilt is None:
+                assert failure is not None
+                return lib.Deserializable(
+                    [failure, "{}"],
+                    lambda responses: [
+                        provider_utils.to_dict(response) for response in responses
+                    ],
+                    ctx,
+                )
+            request = rebuilt
+            ctx = {**(request.ctx or {}), "service_point": service_point}
         headers = {
             "Content-Type": "application/json",
             "client-key": self.settings.client_key,
@@ -236,6 +252,89 @@ class Proxy(proxy.Proxy):
                 ),
                 self.settings,
             ),
+            None,
+        )
+
+    def _auto_select_service_point(
+        self, auto_select: dict
+    ) -> typing.Tuple[
+        typing.Optional[lib.Serializable], typing.Optional[dict], typing.Optional[dict]
+    ]:
+        """Book the first nearest point, or fail in-band.
+
+        The nearest lookup runs as for the code option, and the first point
+        it returns (after the 109 ``parcel:pick-up`` drop) is injected as
+        the explicit options and the request rebuilt through the pure
+        builder, with the auto-select option dropped. The chosen point comes
+        back for ``meta.service_point``. A lookup that raises or answers
+        HTTP 5xx fails as ``SHIPPING_SDK_INTERNAL_ERROR`` with an ``HTTP``
+        or urlopen text, the transport failure shape; a window without a
+        point, including the locator's no-match answer, fails as
+        ``SERVICE_POINT_NOT_FOUND`` naming the searched address; any other
+        failing locator answer keeps the locator's own message codes.
+        """
+        try:
+            response = self.find_service_points(
+                provider_service_points.code_resolution_request(
+                    auto_select, self.settings
+                )
+            )
+            points, messages = provider_service_points.parse_service_points_response(
+                response, self.settings
+            )
+        except Exception as exception:
+            return None, None, dict(
+                status="SHIPPING_SDK_INTERNAL_ERROR",
+                errorMessage=str(exception),
+            )
+
+        body = response.deserialize()
+        http_status = body.get("http_status") if isinstance(body, dict) else None
+        if isinstance(http_status, int) and http_status >= 500:
+            return None, None, dict(
+                status="SHIPPING_SDK_INTERNAL_ERROR",
+                errorMessage=f"HTTP {http_status}: "
+                + "; ".join(message.message or "" for message in messages),
+            )
+
+        # The locator answers a search without a point in-band or with HTTP
+        # 400 (fixtures/sandbox/lookup-service-points-ch-8001-none.json);
+        # any other failing status (401, 403, 429) keeps the locator's own
+        # message codes, as the code option does.
+        if messages and http_status not in (None, 200, 400):
+            return None, None, dict(
+                status=messages[0].code,
+                errorMessage="; ".join(
+                    [messages[0].message or ""]
+                    + [f"{message.code}: {message.message}" for message in messages[1:]]
+                ),
+            )
+
+        point = next(iter(points), None)
+        if point is None:
+            return (
+                None,
+                None,
+                provider_service_points.service_point_not_found_body(
+                    auto_select["address"], messages
+                ),
+            )
+
+        payload = typing.cast(models.ShipmentRequest, auto_select["payload"])
+        return (
+            shipment_request(
+                attr.evolve(
+                    payload,
+                    options={
+                        key: value
+                        for key, value in (payload.options or {}).items()
+                        if key != provider_units.SERVICE_POINT_AUTO_SELECT_OPTION
+                    }
+                    | provider_service_points.service_point_options(point),
+                ),
+                self.settings,
+            ),
+            provider_service_points.chosen_service_point(point),
             None,
         )
 

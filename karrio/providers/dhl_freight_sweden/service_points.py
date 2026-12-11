@@ -36,6 +36,9 @@ REQUIRED_SERVICE_TYPES: typing.Dict[str, str] = {
 # The in-band ``status`` of the error body synthesized for a code no window
 # point carries.
 SERVICE_POINT_CODE_NOT_FOUND = "SERVICE_POINT_CODE_NOT_FOUND"
+# The in-band ``status`` of the error body synthesized for an auto-select
+# window without a point.
+SERVICE_POINT_NOT_FOUND = "SERVICE_POINT_NOT_FOUND"
 
 
 class ServicePointServiceError(errors.ShippingSDKDetailedError):
@@ -226,6 +229,58 @@ def service_point_code_not_found_body(
             + lib.identity(
                 f"; servicePointIds: {', '.join(service_point_ids)}"
                 if service_point_ids
+                else ""
+            )
+        ),
+    )
+
+
+def chosen_service_point(point: dict) -> dict:
+    """The ``meta.service_point`` of a booking the auto-select option routed."""
+    address = point.get("address") or {}
+    return dict(
+        id=point.get("id"),
+        name=point.get("name"),
+        street=address.get("street"),
+        postal_code=address.get("postal_code"),
+        city=address.get("city"),
+        country_code=address.get("country_code"),
+        auto_selected=True,
+    )
+
+
+def service_point_not_found_body(
+    address: dict, messages: typing.List[models.Message]
+) -> dict:
+    """The in-band error body for an auto-select window without a point.
+
+    The message names the searched street, postal code, city, and country,
+    and appends the locator's own answer when it gave one.
+    """
+    searched = ", ".join(
+        part
+        for part in (
+            str(address.get("street") or "").strip(),
+            " ".join(
+                str(address.get(key) or "").strip()
+                for key in ("postal_code", "city")
+                if str(address.get(key) or "").strip()
+            ),
+            str(address.get("country_code") or "").strip(),
+        )
+        if part
+    )
+
+    return dict(
+        status=SERVICE_POINT_NOT_FOUND,
+        errorMessage=(
+            f"No service point found near {searched} within the "
+            f"{provider_units.SERVICE_POINT_CODE_WINDOW_SIZE} nearest to the "
+            "recipient"
+            + lib.identity(
+                "; locator: "
+                + "; ".join(message.message or "" for message in messages)
+                if messages
                 else ""
             )
         ),
