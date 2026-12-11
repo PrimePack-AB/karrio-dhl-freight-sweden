@@ -266,9 +266,10 @@ class Proxy(proxy.Proxy):
         it returns (after the 109 ``parcel:pick-up`` drop) is injected as
         the explicit options and the request rebuilt through the pure
         builder, with the auto-select option dropped. The chosen point comes
-        back for ``meta.service_point``. A lookup that raises or answers
-        HTTP 5xx fails as ``SHIPPING_SDK_INTERNAL_ERROR`` with an ``HTTP``
-        or urlopen text, the transport failure shape; a window without a
+        back for ``meta.service_point`` with the AccessPoint id the rebuilt
+        request books. A lookup that raises or answers HTTP 5xx fails as
+        ``SHIPPING_SDK_INTERNAL_ERROR`` whose text is ``LOOKUP_FAILED_PREFIX``
+        and an ``HTTP`` or urlopen detail; a window without a
         point, including the locator's no-match answer, fails as
         ``SERVICE_POINT_NOT_FOUND`` naming the searched address; any other
         failing locator answer keeps the locator's own message codes.
@@ -285,7 +286,7 @@ class Proxy(proxy.Proxy):
         except Exception as exception:
             return None, None, dict(
                 status="SHIPPING_SDK_INTERNAL_ERROR",
-                errorMessage=str(exception),
+                errorMessage=f"{LOOKUP_FAILED_PREFIX}{exception}",
             )
 
         body = response.deserialize()
@@ -293,7 +294,7 @@ class Proxy(proxy.Proxy):
         if isinstance(http_status, int) and http_status >= 500:
             return None, None, dict(
                 status="SHIPPING_SDK_INTERNAL_ERROR",
-                errorMessage=f"HTTP {http_status}: "
+                errorMessage=f"{LOOKUP_FAILED_PREFIX}HTTP {http_status}: "
                 + "; ".join(message.message or "" for message in messages),
             )
 
@@ -321,20 +322,30 @@ class Proxy(proxy.Proxy):
             )
 
         payload = typing.cast(models.ShipmentRequest, auto_select["payload"])
-        return (
-            shipment_request(
-                attr.evolve(
-                    payload,
-                    options={
-                        key: value
-                        for key, value in (payload.options or {}).items()
-                        if key != provider_units.SERVICE_POINT_AUTO_SELECT_OPTION
-                    }
-                    | provider_service_points.service_point_options(point),
-                ),
-                self.settings,
+        rebuilt = shipment_request(
+            attr.evolve(
+                payload,
+                options={
+                    key: value
+                    for key, value in (payload.options or {}).items()
+                    if key != provider_units.SERVICE_POINT_AUTO_SELECT_OPTION
+                }
+                | provider_service_points.service_point_options(point),
             ),
-            provider_service_points.chosen_service_point(point),
+            self.settings,
+        )
+        booked_id = next(
+            (
+                party.get("id")
+                for party in provider_utils.to_dict(rebuilt.serialize()).get("parties")
+                or []
+                if party.get("type") == provider_units.PartyType.AccessPoint.value
+            ),
+            None,
+        )
+        return (
+            rebuilt,
+            provider_service_points.chosen_service_point(point, booked_id),
             None,
         )
 
@@ -570,6 +581,11 @@ class Proxy(proxy.Proxy):
         )
 
         return lib.Deserializable(response, provider_utils.to_json_body, request.ctx)
+
+
+# primepack reads this prefix on a SHIPPING_SDK_INTERNAL_ERROR as a failure
+# before any booking request was sent.
+LOOKUP_FAILED_PREFIX = "service point lookup failed: "
 
 
 def _preflight_mode(state: typing.Any) -> str:

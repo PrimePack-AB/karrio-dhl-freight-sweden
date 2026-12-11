@@ -114,7 +114,12 @@ def _extract_errors(response: dict) -> typing.List[dict]:
             dict(
                 code=error.status or "error",
                 message=error.errorMessage,
-                details={},
+                # Bodies the connector synthesizes may carry their own details.
+                details=lib.identity(
+                    response.get("details")
+                    if isinstance(response.get("details"), dict)
+                    else {}
+                ),
             )
         ]
         if error.errorMessage and not field_errors

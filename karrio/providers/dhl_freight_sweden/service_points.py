@@ -235,11 +235,16 @@ def service_point_code_not_found_body(
     )
 
 
-def chosen_service_point(point: dict) -> dict:
-    """The ``meta.service_point`` of a booking the auto-select option routed."""
+def chosen_service_point(point: dict, booked_id: typing.Optional[str]) -> dict:
+    """The ``meta.service_point`` of a booking the auto-select option routed.
+
+    ``id`` is the AccessPoint id the booking sent (the four-digit terminal
+    id for 103) and ``lookup_id`` the lookup's own ``id``.
+    """
     address = point.get("address") or {}
     return dict(
-        id=point.get("id"),
+        id=booked_id,
+        lookup_id=point.get("id"),
         name=point.get("name"),
         street=address.get("street"),
         postal_code=address.get("postal_code"),
@@ -255,7 +260,8 @@ def service_point_not_found_body(
     """The in-band error body for an auto-select window without a point.
 
     The message names the searched street, postal code, city, and country,
-    and appends the locator's own answer when it gave one.
+    and appends the locator's own answer when it gave one; ``details``
+    carries the same address under ``references``.
     """
     searched = ", ".join(
         part
@@ -273,6 +279,12 @@ def service_point_not_found_body(
 
     return dict(
         status=SERVICE_POINT_NOT_FOUND,
+        details=dict(
+            references={
+                key: address.get(key)
+                for key in ("street", "postal_code", "city", "country_code")
+            }
+        ),
         errorMessage=(
             f"No service point found near {searched} within the "
             f"{provider_units.SERVICE_POINT_CODE_WINDOW_SIZE} nearest to the "
