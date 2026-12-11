@@ -115,6 +115,7 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
             details.meta["service_point"],
             {
                 "id": "591479",
+                "lookup_id": "591479",
                 "name": "Føtex Vesterbrogade",
                 "street": "Vesterbrogade 74",
                 "postal_code": "1620",
@@ -151,7 +152,8 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
         self.assertEqual(
             details.meta["service_point"],
             {
-                "id": "SE-982000",
+                "id": "9820",
+                "lookup_id": "SE-982000",
                 "name": "H.T. ROSIS GODIS & TOBAK T-BANEPLAN",
                 "street": "SVEAVÄGEN 20",
                 "postal_code": "11157",
@@ -247,6 +249,17 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
                 self.assertIn(
                     "Storgatan 2, 2000 Frederiksberg, DK", messages[0].message
                 )
+                self.assertEqual(
+                    messages[0].details,
+                    {
+                        "references": {
+                            "street": "Storgatan 2",
+                            "postal_code": "2000",
+                            "city": "Frederiksberg",
+                            "country_code": "DK",
+                        }
+                    },
+                )
                 if carrier_text is not None:
                     self.assertIn(carrier_text, messages[0].message)
 
@@ -255,10 +268,23 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
             (
                 "timeout",
                 urllib.error.URLError("timed out"),
-                "<urlopen error timed out>",
+                "service point lookup failed: <urlopen error timed out>",
             ),
-            ("5xx without a body", http_error(500, "upstream unavailable"), "HTTP 500"),
-            ("5xx with a json body", http_error(503, LocatorUnavailable), "HTTP 503"),
+            (
+                "connection error",
+                urllib.error.URLError(ConnectionRefusedError(111, "Connection refused")),
+                "service point lookup failed: <urlopen error [Errno 111] Connection refused>",
+            ),
+            (
+                "5xx without a body",
+                http_error(500, "upstream unavailable"),
+                "service point lookup failed: HTTP 500: upstream unavailable",
+            ),
+            (
+                "5xx with a json body",
+                http_error(503, LocatorUnavailable),
+                "service point lookup failed: HTTP 503: Service temporarily unavailable",
+            ),
         ]
 
         for name, response, prefix in cases:
@@ -281,9 +307,7 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
                     [message.code for message in messages],
                     ["SHIPPING_SDK_INTERNAL_ERROR"],
                 )
-                self.assertTrue(
-                    messages[0].message.startswith(prefix), messages[0].message
-                )
+                self.assertEqual(messages[0].message, prefix)
 
     def test_create_shipment_lookup_refused(self):
         with patch("karrio.mappers.dhl_freight_sweden.proxy.lib.request") as mock:
