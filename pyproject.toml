@@ -42,4 +42,4 @@ namespaces = true
 "*" = ["__init__.pyi"]
 
 [tool.primepack]
-karrio-ref = "snapshot-2026.10.19.1"
+karrio-ref = "snapshot-2026.12.07.1"
