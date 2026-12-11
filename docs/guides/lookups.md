@@ -107,7 +107,8 @@ Any other key, including `parcels` and `piece`, raises a field error naming it b
 | `service_types` | DHL service types, e.g. `parcel:pick-up` | 109 needs `parcel:pick-up` |
 
 A booking can also run this lookup implicitly: the `dhl_freight_sweden_service_point_code` shipment option carries one point identifier, and the connector anchors the lookup on the booking's recipient address, asks for ten points, names the booked service, and sends the booking's first parcel as the `piece`, then fills the service point options from the matched point.
-The matching rules by code shape and the failure shapes a code-resolved booking can take are documented with the [booking rules](../concepts/booking-rules.md#access-points).
+The `dhl_freight_sweden_service_point_auto_select` option runs the same lookup for a 103 or 109 booking that names no point and books the first point it returns.
+The matching rules by code shape, the auto-select rules, and the failure shapes a code-resolved or auto-selected booking can take are documented with the [booking rules](../concepts/booking-rules.md#access-points).
 
 ## Parcel input
 

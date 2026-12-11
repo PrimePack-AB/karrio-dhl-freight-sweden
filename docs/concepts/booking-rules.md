@@ -155,6 +155,10 @@ A failure in any of them surfaces as that rule's own error, with the lookup alre
 A code no window point carries, or an empty window, fails with no booking request as a `Message` with code `SERVICE_POINT_CODE_NOT_FOUND` whose text lists the ids and `servicePointId` values the window carried; a locator in-band error or a failed lookup surfaces the same way, as the locator's own message.
 For 103 the manual documents no serviceTypes rule (§10.14.2.1 p231 lists id, name, street, postalCode, cityName, and featureCodes only), so a 103 code membership checks distance alone.
 
+The `dhl_freight_sweden_service_point_auto_select` option books 103 and 109 to the first point of the same lookup when the shipment carries neither a code nor any explicit service point option; a code or an explicit option wins, other products ignore it, and it is off by default and never sent to DHL.
+The first point is taken after the 109 `parcel:pick-up` drop, lockers included, and the request is rebuilt with its options as for a code, so every rule on this page applies to it; the shipment reports it as `meta.service_point` with `auto_selected` true.
+A lookup without a point, including the locator's HTTP 400 no-match answer, fails with no booking request as `SERVICE_POINT_NOT_FOUND` naming the searched street, postal code, city, and country; a lookup that raises or answers HTTP 5xx fails as `SHIPPING_SDK_INTERNAL_ERROR` with an `HTTP <status>:` or urlopen text, and any other failing locator answer as the locator's own message.
+
 ## SENT
 
 Lanes with the shipper or the recipient in PL carry SENT entries under the shipment's `additionalInformation`.

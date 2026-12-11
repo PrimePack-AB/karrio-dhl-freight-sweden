@@ -11,11 +11,19 @@ resolution instead: the payload carries only the chosen point's ``id`` under
 ``dhl_freight_sweden_service_point_code``, and the connector runs the nearest
 lookup and synthesizes the explicit options itself. Each consumes one booking
 from the budget and is never retried after a rejection.
+
+The ``..._service_point_auto_select`` tests book with
+``dhl_freight_sweden_service_point_auto_select`` and no point at all, after a
+free lookup with the connector's own window (recipient, booked service, first
+parcel, ten points), and assert that the booking reports that lookup's first
+point as ``meta.service_point``.
 """
 
 import unittest
 
 import karrio.lib as lib
+import karrio.providers.dhl_freight_sweden.service_points as service_points
+import karrio.providers.dhl_freight_sweden.units as provider_units
 from . import booking, harness
 
 
@@ -39,6 +47,52 @@ class TestSandboxBookingPudo(unittest.TestCase):
         if point is None:
             self.fail(f"no service point candidate for {product} near {recipient['city']}")
         return point
+
+    def first_window_point(self, label: str, product: str, recipient: dict) -> dict:
+        settings = harness.settings_of(self.gateway)
+        request = service_points.service_points_request(
+            dict(
+                address=dict(
+                    street=recipient["address_line1"],
+                    city=recipient["city"],
+                    postal_code=recipient["postal_code"],
+                    country_code=recipient["country_code"],
+                ),
+                max_items=provider_units.SERVICE_POINT_CODE_WINDOW_SIZE,
+                parcel=booking.PARCEL,
+                service=provider_units.ShippingService.map(product).name_or_key,
+            ),
+            settings,
+        )
+        try:
+            points, messages = service_points.parse_service_points_response(
+                harness.proxy_of(self.gateway).find_service_points(request), settings
+            )
+        finally:
+            self.session.capture(self.gateway, label)
+        self.session.capture_parsed(
+            label, dict(points=points, messages=lib.to_dict(messages))
+        )
+
+        self.assertEqual(lib.to_dict(messages), [])
+        if not points:
+            self.fail(f"no service point for {product} near {recipient['city']}")
+        return points[0]
+
+    def assert_auto_selected(self, shipment, point: dict) -> None:
+        address = point.get("address") or {}
+        self.assertEqual(
+            shipment.meta["service_point"],
+            dict(
+                id=point["id"],
+                name=point.get("name"),
+                street=address.get("street"),
+                postal_code=address.get("postal_code"),
+                city=address.get("city"),
+                country_code=address.get("country_code"),
+                auto_selected=True,
+            ),
+        )
 
     def test_book_103_service_point_se(self):
         booking.require_booking(self, self.session, "103", "SE")
@@ -145,3 +199,48 @@ class TestSandboxBookingPudo(unittest.TestCase):
                 ),
             ),
         )
+
+    def test_book_103_service_point_auto_select_se(self):
+        booking.require_booking(self, self.session, "103", "SE")
+        point = self.first_window_point(
+            "service-points-auto-select-103-se", "103", booking.RECIPIENTS["SE"]
+        )
+
+        shipment = booking.book(
+            self,
+            self.session,
+            self.gateway,
+            "103",
+            dict(
+                service="103",
+                shipper=booking.SHIPPER,
+                recipient=booking.RECIPIENTS["SE"],
+                parcels=[booking.PARCEL],
+                options={"dhl_freight_sweden_service_point_auto_select": True},
+            ),
+        )
+        self.assert_auto_selected(shipment, point)
+
+    def test_book_109_service_point_auto_select_dk(self):
+        booking.require_booking(self, self.session, "109", "DK")
+        point = self.first_window_point(
+            "service-points-auto-select-109-dk", "109", booking.RECIPIENTS["DK"]
+        )
+
+        shipment = booking.book(
+            self,
+            self.session,
+            self.gateway,
+            "109",
+            dict(
+                service="109",
+                shipper=booking.SHIPPER,
+                recipient=booking.RECIPIENTS["DK"],
+                parcels=[booking.PARCEL],
+                options=dict(
+                    dhl_freight_sweden_service_point_auto_select=True,
+                    dhl_freight_sweden_payer_code="022",
+                ),
+            ),
+        )
+        self.assert_auto_selected(shipment, point)
