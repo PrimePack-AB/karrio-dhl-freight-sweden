@@ -287,11 +287,11 @@ options = {"dhl_freight_sweden_service_point_auto_select": True}
 ```
 
 The first point is the first the locator returns after the 109 drop, lockers included; DHL's Servicepoint API states no order, and the connector relies on the carrier's distance order as the code option does.
-The request is rebuilt with that point's seven options, so the same id checks, eligibility tables, and guards apply, and the shipment's `meta.service_point` reports the point as `{id, name, street, postal_code, city, country_code, auto_selected: true}`, with `id` the lookup's `id`.
+The request is rebuilt with that point's seven options, so the same id checks, eligibility tables, and guards apply, and the shipment's `meta.service_point` reports the point as `{id, lookup_id, name, street, postal_code, city, country_code, auto_selected: true}`, where `id` is the AccessPoint id the booking sent (the four-digit terminal id for 103, 9820 for SE-982000) and `lookup_id` the lookup's own `id`.
 A code or any explicit service point option wins over the option, which then does nothing and adds no `meta.service_point`; other products ignore it, it is off by default, and it is never sent to DHL.
 
-A lookup without a point, including the locator's HTTP 400 answer "No matching servicepoint was found", fails with no booking request as a `Message` with code `SERVICE_POINT_NOT_FOUND` naming the searched street, postal code, city, and country, followed by the locator's text when it gave one.
-A lookup that raises (a timeout or a connection error) or answers HTTP 5xx fails the same way as `SHIPPING_SDK_INTERNAL_ERROR` whose text starts with `HTTP <status>:` or `<urlopen error`, the shape of a transport failure; any other failing locator answer surfaces as the locator's own message.
+A lookup without a point, including the locator's HTTP 400 answer "No matching servicepoint was found", fails with no booking request as a `Message` with code `SERVICE_POINT_NOT_FOUND` naming the searched street, postal code, city, and country, followed by the locator's text when it gave one, and carrying the same address as `details.references` `{street, postal_code, city, country_code}`.
+A lookup that raises (a timeout or a connection error) or answers HTTP 5xx fails the same way as `SHIPPING_SDK_INTERNAL_ERROR` whose text starts with `service point lookup failed: ` followed by `HTTP <status>:` or `<urlopen error`, which tells the caller that no booking request was sent; any other failing locator answer surfaces as the locator's own message.
 
 ## Choosing a product
 

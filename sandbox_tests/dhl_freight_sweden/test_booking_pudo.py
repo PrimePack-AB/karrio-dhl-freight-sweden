@@ -79,12 +79,13 @@ class TestSandboxBookingPudo(unittest.TestCase):
             self.fail(f"no service point for {product} near {recipient['city']}")
         return points[0]
 
-    def assert_auto_selected(self, shipment, point: dict) -> None:
+    def assert_auto_selected(self, shipment, point: dict, booked_id: str) -> None:
         address = point.get("address") or {}
         self.assertEqual(
             shipment.meta["service_point"],
             dict(
-                id=point["id"],
+                id=booked_id,
+                lookup_id=point["id"],
                 name=point.get("name"),
                 street=address.get("street"),
                 postal_code=address.get("postal_code"),
@@ -219,7 +220,8 @@ class TestSandboxBookingPudo(unittest.TestCase):
                 options={"dhl_freight_sweden_service_point_auto_select": True},
             ),
         )
-        self.assert_auto_selected(shipment, point)
+        # 103 books the SE-nnnn00 lookup id as its four-digit terminal id.
+        self.assert_auto_selected(shipment, point, point["id"][3:7])
 
     def test_book_109_service_point_auto_select_dk(self):
         booking.require_booking(self, self.session, "109", "DK")
@@ -243,4 +245,4 @@ class TestSandboxBookingPudo(unittest.TestCase):
                 ),
             ),
         )
-        self.assert_auto_selected(shipment, point)
+        self.assert_auto_selected(shipment, point, point["id"])
