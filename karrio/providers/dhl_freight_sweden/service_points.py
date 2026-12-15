@@ -8,6 +8,7 @@ and parsed into a stable list of plain dicts (no generated schema), mirroring
 the postnord ``service_points`` precedent.
 """
 
+import math
 import typing
 import karrio.lib as lib
 import karrio.core.errors as errors
@@ -166,6 +167,35 @@ def match_service_point_code(
         (point for point in points if _point_id_matches(normalized, point.get("id"))),
         None,
     )
+
+
+def nearest_service_point(points: typing.List[dict]) -> typing.Optional[dict]:
+    """The point of ``points`` with the smallest reported ``distance``.
+
+    The locator does not always list its window in ascending distance (the
+    2026-12-15 SE sandbox window listed SE-982000 at 0.58 km eighth,
+    tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json).
+    Equal distances keep the carrier's order, and a point whose distance is
+    missing or not a finite number sorts after every point that has one, so
+    a window without any distance yields its first point.
+    """
+    ranked = sorted(
+        enumerate(points),
+        key=lambda entry: _distance_rank(entry[1].get("distance")) + (entry[0],),
+    )
+    return next((point for _, point in ranked), None)
+
+
+def _distance_rank(distance: typing.Any) -> typing.Tuple[int, float]:
+    if isinstance(distance, bool) or not isinstance(distance, (int, float, str)):
+        return (1, 0.0)
+
+    try:
+        value = float(distance)
+    except ValueError:
+        return (1, 0.0)
+
+    return (0, value) if math.isfinite(value) else (1, 0.0)
 
 
 def _point_id_matches(code: str, point_id: typing.Any) -> bool:

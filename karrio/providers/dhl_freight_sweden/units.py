@@ -964,7 +964,7 @@ SERVICE_POINT_FAMILY_OPTIONS: typing.Tuple[str, ...] = (
     "dhl_freight_sweden_service_point_postal_code",
     "dhl_freight_sweden_service_point_country_code",
 )
-# The products the auto-select option books to the first lookup point
+# The products the auto-select option books to the nearest lookup point
 # (Service Point B2C 103 and Parcel Connect B2C 109); others ignore it.
 SERVICE_POINT_AUTO_SELECT_SERVICES: typing.FrozenSet[str] = frozenset(
     {
@@ -1043,8 +1043,8 @@ class ShippingOption(lib.Enum):
         "servicepointCode", str, meta=dict(category="PUDO")
     )
     # Connector-behavior option: with no code and no explicit point, the
-    # proxy books 103 and 109 to the first point of the nearest lookup the
-    # code option uses. Ignored on other products; never reaches DHL.
+    # proxy books 103 and 109 to the point with the smallest reported
+    # distance in the nearest lookup the code option uses. Ignored on other products; never reaches DHL.
     dhl_freight_sweden_service_point_auto_select = lib.OptionEnum(
         "servicepointAutoSelect", bool, meta=dict(category="PUDO")
     )

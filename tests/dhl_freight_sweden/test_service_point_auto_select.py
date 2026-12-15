@@ -1,10 +1,11 @@
 """DHL Freight (SE API Farm) service point auto-select tests.
 
 ``dhl_freight_sweden_service_point_auto_select`` books 103 and 109 to the
-first point of the nearest lookup when the shipment names no point: the
-proxy runs the code resolution's lookup (recipient anchor, booked service,
-first parcel), rebuilds the request with the first point's explicit
-options, and reports the point as ``meta.service_point``. A supplied code
+point with the smallest reported distance in the nearest lookup when the
+shipment names no point: the proxy runs the code resolution's lookup
+(recipient anchor, booked service, first parcel), rebuilds the request
+with that point's explicit options, and reports the point as
+``meta.service_point``. A supplied code
 or explicit point wins, an empty window fails as
 ``SERVICE_POINT_NOT_FOUND`` naming the searched address, and a failed
 lookup request fails as a transport error, neither sending a booking.

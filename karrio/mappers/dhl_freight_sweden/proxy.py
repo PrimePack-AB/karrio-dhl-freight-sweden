@@ -260,10 +260,11 @@ class Proxy(proxy.Proxy):
     ) -> typing.Tuple[
         typing.Optional[lib.Serializable], typing.Optional[dict], typing.Optional[dict]
     ]:
-        """Book the first nearest point, or fail in-band.
+        """Book the nearest window point, or fail in-band.
 
-        The nearest lookup runs as for the code option, and the first point
-        it returns (after the 109 ``parcel:pick-up`` drop) is injected as
+        The nearest lookup runs as for the code option, and the point with
+        the smallest reported distance (after the 109 ``parcel:pick-up``
+        drop; service_points.nearest_service_point) is injected as
         the explicit options and the request rebuilt through the pure
         builder, with the auto-select option dropped. The chosen point comes
         back for ``meta.service_point`` with the AccessPoint id the rebuilt
@@ -311,7 +312,7 @@ class Proxy(proxy.Proxy):
                 ),
             )
 
-        point = next(iter(points), None)
+        point = provider_service_points.nearest_service_point(points)
         if point is None:
             return (
                 None,
