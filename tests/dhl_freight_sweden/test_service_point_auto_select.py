@@ -17,6 +17,7 @@ from unittest.mock import patch
 import karrio.lib as lib
 import karrio.sdk as karrio
 import karrio.core.models as models
+import karrio.providers.dhl_freight_sweden.service_points as provider_service_points
 from karrio.providers.dhl_freight_sweden.shipment.create import OptionValueError
 
 from .fixture import answers, as_dict, gateway, http_error, serialize_request
@@ -162,6 +163,32 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
                 "auto_selected": True,
             },
         )
+        self.assertEqual(lib.to_dict(messages), [])
+
+    def test_create_shipment_103_books_nearest_of_unordered_window(self):
+        with patch("karrio.mappers.dhl_freight_sweden.proxy.lib.request") as mock:
+            mock.side_effect = [
+                Window103NearestSecond,
+                _booking("TI-103-0102", 103),
+                PrintResponse,
+            ]
+            details, messages = (
+                karrio.Shipment.create(models.ShipmentRequest(**AutoSelectPayload103))
+                .from_(gateway)
+                .parse()
+            )
+
+        self.assertEqual(mock.call_count, 3)
+        self.assertEqual(
+            as_dict(lib.to_dict(mock.call_args_list[1].kwargs["data"])),
+            serialize_request(
+                gateway.mapper.create_shipment_request(
+                    models.ShipmentRequest(**ExplicitPayload103)
+                )
+            ),
+        )
+        self.assertEqual(details.meta["service_point"]["id"], "9820")
+        self.assertEqual(details.meta["service_point"]["lookup_id"], "SE-982000")
         self.assertEqual(lib.to_dict(messages), [])
 
     def test_create_shipment_code_wins_over_auto_select(self):
@@ -398,6 +425,53 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
         )
 
 
+class TestNearestServicePoint(unittest.TestCase):
+    """The auto-select rule: smallest reported distance, carrier order breaks ties.
+
+    A point whose distance is missing or not a finite number sorts after
+    every point that has one.
+    """
+
+    def _pick(self, *distances):
+        points = [
+            {"id": f"P{index}", **({} if distance is _MISSING else {"distance": distance})}
+            for index, distance in enumerate(distances)
+        ]
+        point = provider_service_points.nearest_service_point(points)
+        return None if point is None else point["id"]
+
+    def test_unordered_window_picks_the_nearest(self):
+        self.assertEqual(self._pick(1.11, 0.83, 0.75, 0.58, 1.2), "P3")
+
+    def test_zero_distance_is_a_distance(self):
+        self.assertEqual(self._pick(0.4, 0.0), "P1")
+
+    def test_tie_keeps_carrier_order(self):
+        self.assertEqual(self._pick(0.9, 0.5, 0.5, 0.7), "P1")
+
+    def test_missing_distance_sorts_after_distanced_points(self):
+        cases = [
+            ("absent", (_MISSING, 2.0, 1.5), "P2"),
+            ("null", (None, 2.0), "P1"),
+            ("unparseable text", ("near", 2.0), "P1"),
+            ("boolean", (True, 2.0), "P1"),
+            ("not finite", (float("nan"), 2.0), "P1"),
+            ("numeric text", ("0.3", 2.0), "P0"),
+        ]
+        for name, distances, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(self._pick(*distances), expected)
+
+    def test_all_missing_keeps_the_carriers_first(self):
+        self.assertEqual(self._pick(_MISSING, None, "far"), "P0")
+
+    def test_empty_window_has_no_point(self):
+        self.assertIsNone(provider_service_points.nearest_service_point([]))
+
+
+_MISSING = object()
+
+
 AutoSelectPayload109 = _payload(
     "dhl_freight_sweden_parcel_connect_b2c", _recipient_dk, AUTO_SELECT
 )
@@ -436,6 +510,41 @@ WindowDKDropOffFirst = """{
       "distanceUnit": "km",
       "locationType": "servicepoint",
       "serviceTypes": ["parcel:pick-up"]
+    }
+  ]
+}"""
+
+# Window103 with its points swapped, so the carrier's first point is not the
+# nearest, as in the 2026-12-15 SE sandbox window
+# (fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json).
+Window103NearestSecond = """{
+  "status": "OK",
+  "servicePoints": [
+    {
+      "id": "SE-241500",
+      "servicePointId": "SE-241500",
+      "name": "SVEA GODIS",
+      "street": "SVEAVÄGEN 74",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11359",
+      "countryCode": "SE",
+      "distance": 0.64,
+      "distanceUnit": "km",
+      "locationType": "servicepoint",
+      "serviceTypes": ["parcel:pick-up", "parcel:drop-off"]
+    },
+    {
+      "id": "SE-982000",
+      "servicePointId": "SE-982000",
+      "name": "H.T. ROSIS GODIS & TOBAK T-BANEPLAN",
+      "street": "SVEAVÄGEN 20",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11157",
+      "countryCode": "SE",
+      "distance": 0.0,
+      "distanceUnit": "km",
+      "locationType": "locker",
+      "serviceTypes": ["parcel:pick-up", "cash-on-delivery"]
     }
   ]
 }"""

@@ -7,7 +7,13 @@ booking-2906992975-109-se-dk-auto-select.json). Each fixture's first exchange
 is the probe's own lookup; the connector's lookup, booking, and print
 responses that follow are replayed here through the proxy and parser.
 The SE window does not list its points in ascending distance: its first
-point, SE-602300 at 1.11 km, is what auto-select booked, not the nearest.
+point, SE-602300 at 1.11 km, is what auto-select booked then, not the
+nearest, SE-982000 at 0.58 km. Auto-select now books the smallest reported
+distance, so the recorded 103 booking stays historical evidence of the
+first-point rule, checked against the fixture alone, and a replay of the
+recorded lookup shows the connector now books SE-982000; the recorded
+booking and print responses only answer that replay and say nothing about
+SE-982000. The DK window is in ascending distance, so 109 replays whole.
 """
 
 import copy
@@ -102,6 +108,22 @@ def _access_point(request: dict) -> dict:
     return next(party for party in request["parties"] if party["type"] == "AccessPoint")
 
 
+def _beside_access_point(request: dict) -> dict:
+    """The booking request without its AccessPoint party or party ids.
+
+    The replay gateway's account number differs from the sandbox account the
+    fixture recorded as the Consignor id.
+    """
+    return {
+        **request,
+        "parties": [
+            {key: value for key, value in party.items() if key != "id"}
+            for party in request["parties"]
+            if party["type"] != "AccessPoint"
+        ],
+    }
+
+
 class TestServicePointAutoSelectSandboxReplay(unittest.TestCase):
     def setUp(self):
         self.maxDiff = None
@@ -118,24 +140,33 @@ class TestServicePointAutoSelectSandboxReplay(unittest.TestCase):
         sent = [as_dict(lib.to_dict(call.kwargs["data"])) for call in mock.call_args_list]
         return exchanges, sent, details, messages
 
-    def test_103_books_the_first_window_point_as_its_terminal_id(self):
+    def test_103_recorded_booking_sent_the_first_window_point(self):
+        lookup, booking = Booking103["exchanges"][1], Booking103["exchanges"][2]
+
+        self.assertEqual(lookup["response"]["servicePoints"][0]["id"], "SE-602300")
+        self.assertEqual(_access_point(booking["request"])["id"], "6023")
+        self.assertEqual(Booking103["booking_id"], "2906992967")
+
+    def test_103_recorded_window_now_books_the_nearest_point(self):
         exchanges, sent, details, messages = self._replay(Payload103, Booking103)
 
         self.assertEqual(lib.to_dict(messages), [])
         self.assertEqual(len(sent), 3)
         self.assertEqual(sent[0], exchanges[0]["request"])
-        self.assertEqual(_access_point(sent[1]), _access_point(exchanges[1]["request"]))
-        self.assertEqual(_access_point(sent[1])["id"], "6023")
+        self.assertEqual(_access_point(sent[1])["id"], "9820")
+        self.assertEqual(
+            _beside_access_point(sent[1]),
+            _beside_access_point(exchanges[1]["request"]),
+        )
         assert details is not None
-        self.assertEqual(details.tracking_number, "2906992967")
         self.assertEqual(
             details.meta["service_point"],
             {
-                "id": "6023",
-                "lookup_id": "SE-602300",
-                "name": "7-ELEVEN HANTVERKARGATAN 21",
-                "street": "HANTVERKARGATAN 21",
-                "postal_code": "11221",
+                "id": "9820",
+                "lookup_id": "SE-982000",
+                "name": "H.T. ROSIS GODIS & TOBAK T-BANEPLAN",
+                "street": "SVEAVÄGEN 20",
+                "postal_code": "11157",
                 "city": "STOCKHOLM",
                 "country_code": "SE",
                 "auto_selected": True,
