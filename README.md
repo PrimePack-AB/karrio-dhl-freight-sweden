@@ -188,7 +188,7 @@ Service Point B2C (103) serves Sweden and Parcel Connect B2C (109) serves the co
 The two lookups are called on the proxy, because karrio has no unified interface for them, and [Service-point lookups](docs/guides/lookups.md) documents their inputs and outputs and a REST-only variant.
 
 Unless a booking asks for it with the auto-select option below, the connector does not pick the point itself: the rules that narrow which points DHL accepts are specific to DHL Freight Sweden's own API — the 109 lookup keeps only `parcel:pick-up` service points (§10.14.2.2 p232) — and DHL checks no id against its registry at booking, as the accepted booking with the invented access point id 777777 shows ([label-2906788449](tests/dhl_freight_sweden/fixtures/sandbox/label-2906788449-109-se-dk-unregistered-access-point-id.json)), so a wrong choice would misroute rather than fail.
-Distance limits and locker fit stay the merchant's to set, booking by code below resolves a caller-chosen code without choosing a point, and booking to the first point below lets the connector choose the nearest point when the merchant opts in.
+Distance limits and locker fit stay the merchant's to set, booking by code below resolves a caller-chosen code without choosing a point, and booking to the nearest point below lets the connector choose the nearest point when the merchant opts in.
 
 ### Find eligible products
 
@@ -278,16 +278,17 @@ The option conflicts with the explicit family: both present fails before any req
 A code no window point carries fails with no booking request, as a `Message` with code `SERVICE_POINT_CODE_NOT_FOUND` whose text lists the ids and `servicePointId` values the window did carry; a locator error or a failed lookup surfaces the same way, as the locator's own message.
 A point beyond the ten nearest is still reachable through the explicit family options above, which is the escape hatch for a deliberate far-point choice.
 
-### Book to the first point
+### Book to the nearest point
 
-Set `dhl_freight_sweden_service_point_auto_select` to true on 103 or 109 and pass no service point, and the connector books the first point of the same lookup the code option runs: anchored on the recipient address, ten points, the booked service so the 109 `parcel:pick-up` drop applies, and the first parcel as the capacity filter.
+Set `dhl_freight_sweden_service_point_auto_select` to true on 103 or 109 and pass no service point, and the connector books the point with the smallest reported distance in the same lookup the code option runs: anchored on the recipient address, ten points, the booked service so the 109 `parcel:pick-up` drop applies, and the first parcel as the capacity filter.
 
 ```python
 options = {"dhl_freight_sweden_service_point_auto_select": True}
 ```
 
-The first point is the first the locator returns after the 109 drop, lockers included; DHL's Servicepoint API states no order, and the connector relies on the carrier's distance order as the code option does.
-The sandbox does not always answer in ascending distance: the 103 window for Drottninggatan 10, 11151 Stockholm listed SE-602300 at 1.11 km first and the nearest point, SE-982000 at 0.58 km, eighth, and auto-select booked SE-602300 as the terminal id 6023 ([booking-2906992967](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)), while the 109 window for Vesterbrogade 10, 1620 København V listed its points by ascending distance and auto-select booked the nearest, 115191 ([booking-2906992975](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992975-109-se-dk-auto-select.json)).
+The point is chosen among those the locator returns after the 109 drop, lockers included, by the `distance` each point reports; DHL's Servicepoint API states no order, and the sandbox does not always answer in ascending distance.
+The 103 window for Drottninggatan 10, 11151 Stockholm listed SE-602300 at 1.11 km first and the nearest point, SE-982000 at 0.58 km, eighth, and auto-select, which then booked the first point, booked SE-602300 as the terminal id 6023 ([booking-2906992967](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)); the 109 window for Vesterbrogade 10, 1620 København V listed its points by ascending distance and auto-select booked the nearest, 115191 ([booking-2906992975](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992975-109-se-dk-auto-select.json)).
+Points at equal distance keep the locator's order, a point whose distance is missing or not a finite number ranks after every point that has one, and a window with no distance at all books its first point.
 The request is rebuilt with that point's seven options, so the same id checks, eligibility tables, and guards apply, and the shipment's `meta.service_point` reports the point as `{id, lookup_id, name, street, postal_code, city, country_code, auto_selected: true}`, where `id` is the AccessPoint id the booking sent (the four-digit terminal id for 103, 9820 for SE-982000) and `lookup_id` the lookup's own `id`.
 A code or any explicit service point option wins over the option, which then does nothing and adds no `meta.service_point`; other products ignore it, it is off by default, and it is never sent to DHL.
 
