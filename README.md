@@ -287,6 +287,7 @@ options = {"dhl_freight_sweden_service_point_auto_select": True}
 ```
 
 The first point is the first the locator returns after the 109 drop, lockers included; DHL's Servicepoint API states no order, and the connector relies on the carrier's distance order as the code option does.
+The sandbox does not always answer in ascending distance: the 103 window for Drottninggatan 10, 11151 Stockholm listed SE-602300 at 1.11 km first and the nearest point, SE-982000 at 0.58 km, eighth, and auto-select booked SE-602300 as the terminal id 6023 ([booking-2906992967](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)), while the 109 window for Vesterbrogade 10, 1620 København V listed its points by ascending distance and auto-select booked the nearest, 115191 ([booking-2906992975](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992975-109-se-dk-auto-select.json)).
 The request is rebuilt with that point's seven options, so the same id checks, eligibility tables, and guards apply, and the shipment's `meta.service_point` reports the point as `{id, lookup_id, name, street, postal_code, city, country_code, auto_selected: true}`, where `id` is the AccessPoint id the booking sent (the four-digit terminal id for 103, 9820 for SE-982000) and `lookup_id` the lookup's own `id`.
 A code or any explicit service point option wins over the option, which then does nothing and adds no `meta.service_point`; other products ignore it, it is off by default, and it is never sent to DHL.
 
