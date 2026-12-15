@@ -1,0 +1,780 @@
+{
+ "kind": "booking",
+ "summary": "103 within SE booked with the service point auto-select option and no point, so the connector booked the first point of its ten-point lookup, SE-602300 (7-ELEVEN HANTVERKARGATAN 21, 1.11 km), as the four-digit terminal id 6023, then printed; the probe's own lookup of the same window comes first.",
+ "captured_at": "2026-12-15T14:56:24Z",
+ "environment": "test-api.freight-logistics.dhl.com",
+ "endpoint": "POST /transportinstructionapi/v1/transportinstruction/sendtransportinstruction",
+ "product": "103",
+ "route": "SE 11143 -> SE 11151",
+ "booking_id": "2906992967",
+ "error_code": null,
+ "http_status": 200,
+ "captured_by": "sandbox_tests suite: test_booking_pudo.test_book_103_service_point_auto_select_se",
+ "redaction": "client-key request headers and response headers dropped; label and document base64 replaced by a length marker",
+ "account_number_restored": null,
+ "exchanges": [
+  {
+   "endpoint": "POST /servicepointlocatorapi/v1/servicepoint/findnearestservicepoints",
+   "http_status": 200,
+   "date": "2026-12-15T14:56:21Z",
+   "date_basis": "response Date header",
+   "request_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/001-service-points-auto-select-103-se.request.json",
+    "sha256": "7255f25354c96c4d14bafe47049196e266de2668cb39feffb97b208491fc0236"
+   },
+   "response_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/001-service-points-auto-select-103-se.response.json",
+    "sha256": "0b1ced6bc67bf66e5100f5ea15df1c25a71b7673d5d33684d0a7e246b457594e"
+   },
+   "request": {
+    "address": {
+     "cityName": "Stockholm",
+     "countryCode": "SE",
+     "postalCode": "11151",
+     "street": "Drottninggatan 10"
+    },
+    "maxNumberOfItems": 10,
+    "piece": {
+     "height": 10.0,
+     "length": 30.0,
+     "weight": 1.0,
+     "width": 20.0
+    }
+   },
+   "response": {
+    "status": "OK",
+    "doorStepDeliveryAvailable": false,
+    "servicePoints": [
+     {
+      "id": "SE-602300",
+      "servicePointId": "SE-602300",
+      "street": "HANTVERKARGATAN 21",
+      "name": "7-ELEVEN HANTVERKARGATAN 21",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11221",
+      "countryCode": "SE",
+      "distance": 1.11,
+      "routeDistance": 1.15,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32847,
+      "longitude": 18.04648,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-232700",
+      "servicePointId": "SE-232700",
+      "street": "KUNGSHOLMSGATAN 2 A",
+      "name": "TC KIOSKEN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11227",
+      "countryCode": "SE",
+      "distance": 0.83,
+      "routeDistance": 1.26,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32967,
+      "longitude": 18.05114,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-380900",
+      "servicePointId": "SE-380900",
+      "street": "DROTTNINGGATAN 84",
+      "name": "VAPE & SNUS COMPANY",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11136",
+      "countryCode": "SE",
+      "distance": 0.75,
+      "routeDistance": 1.29,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33562,
+      "longitude": 18.05983,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-322400",
+      "servicePointId": "SE-322400",
+      "street": "HANTVERKARGATAN 40",
+      "name": "ONTIME KUNGSHOLMEN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11221",
+      "countryCode": "SE",
+      "distance": 1.48,
+      "routeDistance": 1.55,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32954,
+      "longitude": 18.0398,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-230500",
+      "servicePointId": "SE-230500",
+      "street": "KUNGSKLIPPAN 17",
+      "name": "ONTHEWAY (T-BANA RÅDHUSET)",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11225",
+      "countryCode": "SE",
+      "distance": 1.15,
+      "routeDistance": 1.7,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.3304,
+      "longitude": 18.04559,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-268700",
+      "servicePointId": "SE-268700",
+      "street": "CRAFOORDS VÄG 6",
+      "name": "PAKETSKÅP (IBOXEN) CRAFOORDS VÄG",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11324",
+      "countryCode": "SE",
+      "distance": 1.36,
+      "routeDistance": 1.72,
+      "distanceUnit": "km",
+      "featureCodes": [],
+      "locationType": "locker",
+      "serviceTypes": [
+       "parcel:pick-up-unregistered"
+      ],
+      "latitude": 59.33763,
+      "longitude": 18.04782,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-347100",
+      "servicePointId": "SE-347100",
+      "street": "TRIEWALDSGRÄND 3",
+      "name": "TASTY AMERICA",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11129",
+      "countryCode": "SE",
+      "distance": 0.88,
+      "routeDistance": 1.75,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32252,
+      "longitude": 18.07258,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-982000",
+      "servicePointId": "SE-982000",
+      "street": "SVEAVÄGEN 20",
+      "name": "H.T. ROSIS GODIS & TOBAK T-BANEPLAN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11157",
+      "countryCode": "SE",
+      "distance": 0.58,
+      "routeDistance": 1.8,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33477,
+      "longitude": 18.0647,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-241500",
+      "servicePointId": "SE-241500",
+      "street": "SVEAVÄGEN 74",
+      "name": "SVEA GODIS",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11359",
+      "countryCode": "SE",
+      "distance": 1.2,
+      "routeDistance": 1.9,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33988,
+      "longitude": 18.05976,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-835500",
+      "servicePointId": "SE-835500",
+      "street": "DALAGATAN 9N",
+      "name": "ICA SUPERMARKET SABBATSBERG",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11361",
+      "countryCode": "SE",
+      "distance": 1.57,
+      "routeDistance": 2.05,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33901,
+      "longitude": 18.04534,
+      "clickAndCollectId": ""
+     }
+    ],
+    "homedeliveryParcel": false,
+    "lofi": true
+   }
+  },
+  {
+   "endpoint": "POST /servicepointlocatorapi/v1/servicepoint/findnearestservicepoints",
+   "http_status": 200,
+   "date": "2026-12-15T14:56:22Z",
+   "date_basis": "response Date header",
+   "request_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/003-booking-103.request.json",
+    "sha256": "67b1d5b17c2e5d30455397b3a859c98d427511fecfbf64c94c27252e8067a82d"
+   },
+   "response_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/003-booking-103.response.json",
+    "sha256": "7b3d0e8692cd5d0c17bab3c5ff180945216979af230ad13f0467a3484d99af94"
+   },
+   "request": {
+    "address": {
+     "cityName": "Stockholm",
+     "countryCode": "SE",
+     "postalCode": "11151",
+     "street": "Drottninggatan 10"
+    },
+    "maxNumberOfItems": 10,
+    "piece": {
+     "height": 10.0,
+     "length": 30.0,
+     "weight": 1.0,
+     "width": 20.0
+    }
+   },
+   "response": {
+    "status": "OK",
+    "doorStepDeliveryAvailable": false,
+    "servicePoints": [
+     {
+      "id": "SE-602300",
+      "servicePointId": "SE-602300",
+      "street": "HANTVERKARGATAN 21",
+      "name": "7-ELEVEN HANTVERKARGATAN 21",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11221",
+      "countryCode": "SE",
+      "distance": 1.11,
+      "routeDistance": 1.15,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32847,
+      "longitude": 18.04648,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-232700",
+      "servicePointId": "SE-232700",
+      "street": "KUNGSHOLMSGATAN 2 A",
+      "name": "TC KIOSKEN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11227",
+      "countryCode": "SE",
+      "distance": 0.83,
+      "routeDistance": 1.26,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32967,
+      "longitude": 18.05114,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-380900",
+      "servicePointId": "SE-380900",
+      "street": "DROTTNINGGATAN 84",
+      "name": "VAPE & SNUS COMPANY",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11136",
+      "countryCode": "SE",
+      "distance": 0.75,
+      "routeDistance": 1.29,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33562,
+      "longitude": 18.05983,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-322400",
+      "servicePointId": "SE-322400",
+      "street": "HANTVERKARGATAN 40",
+      "name": "ONTIME KUNGSHOLMEN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11221",
+      "countryCode": "SE",
+      "distance": 1.48,
+      "routeDistance": 1.55,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32954,
+      "longitude": 18.0398,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-230500",
+      "servicePointId": "SE-230500",
+      "street": "KUNGSKLIPPAN 17",
+      "name": "ONTHEWAY (T-BANA RÅDHUSET)",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11225",
+      "countryCode": "SE",
+      "distance": 1.15,
+      "routeDistance": 1.7,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.3304,
+      "longitude": 18.04559,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-268700",
+      "servicePointId": "SE-268700",
+      "street": "CRAFOORDS VÄG 6",
+      "name": "PAKETSKÅP (IBOXEN) CRAFOORDS VÄG",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11324",
+      "countryCode": "SE",
+      "distance": 1.36,
+      "routeDistance": 1.72,
+      "distanceUnit": "km",
+      "featureCodes": [],
+      "locationType": "locker",
+      "serviceTypes": [
+       "parcel:pick-up-unregistered"
+      ],
+      "latitude": 59.33763,
+      "longitude": 18.04782,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-347100",
+      "servicePointId": "SE-347100",
+      "street": "TRIEWALDSGRÄND 3",
+      "name": "TASTY AMERICA",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11129",
+      "countryCode": "SE",
+      "distance": 0.88,
+      "routeDistance": 1.75,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.32252,
+      "longitude": 18.07258,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-982000",
+      "servicePointId": "SE-982000",
+      "street": "SVEAVÄGEN 20",
+      "name": "H.T. ROSIS GODIS & TOBAK T-BANEPLAN",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11157",
+      "countryCode": "SE",
+      "distance": 0.58,
+      "routeDistance": 1.8,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33477,
+      "longitude": 18.0647,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-241500",
+      "servicePointId": "SE-241500",
+      "street": "SVEAVÄGEN 74",
+      "name": "SVEA GODIS",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11359",
+      "countryCode": "SE",
+      "distance": 1.2,
+      "routeDistance": 1.9,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "express:drop-off",
+       "cash-on-delivery",
+       "express:pick-up",
+       "express:drop-off-prelabeled",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33988,
+      "longitude": 18.05976,
+      "clickAndCollectId": ""
+     },
+     {
+      "id": "SE-835500",
+      "servicePointId": "SE-835500",
+      "street": "DALAGATAN 9N",
+      "name": "ICA SUPERMARKET SABBATSBERG",
+      "cityName": "STOCKHOLM",
+      "postalCode": "11361",
+      "countryCode": "SE",
+      "distance": 1.57,
+      "routeDistance": 2.05,
+      "distanceUnit": "km",
+      "featureCodes": [
+       "SF054"
+      ],
+      "locationType": "servicepoint",
+      "serviceTypes": [
+       "parcel:pick-up",
+       "cash-on-delivery",
+       "parcel:drop-off"
+      ],
+      "latitude": 59.33901,
+      "longitude": 18.04534,
+      "clickAndCollectId": ""
+     }
+    ],
+    "homedeliveryParcel": false,
+    "lofi": true
+   }
+  },
+  {
+   "endpoint": "POST /transportinstructionapi/v1/transportinstruction/sendtransportinstruction",
+   "http_status": 200,
+   "date": "2026-12-15T14:56:24Z",
+   "date_basis": "response Date header",
+   "request_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/004-booking-103.request.json",
+    "sha256": "c1eef50d3b6c9dd22407b9725d7d3d92023d47c08632e267982a6808f129685c"
+   },
+   "response_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/004-booking-103.response.json",
+    "sha256": "b2902d311db9d0abb3a8f5c1f087403d04020215c034c93a481581732c590155"
+   },
+   "request": {
+    "additionalServices": {},
+    "parties": [
+     {
+      "address": {
+       "cityName": "Stockholm",
+       "countryCode": "SE",
+       "postalCode": "11143",
+       "street": "Kungsgatan 1"
+      },
+      "contactName": "Sven Svensson",
+      "email": "shipper@example.se",
+      "id": "999999",
+      "name": "Test Shipper AB",
+      "phone": "+46 8 123 456",
+      "type": "Consignor"
+     },
+     {
+      "address": {
+       "cityName": "Stockholm",
+       "countryCode": "SE",
+       "postalCode": "11151",
+       "street": "Drottninggatan 10"
+      },
+      "contactName": "Anna Andersson",
+      "email": "anna.andersson@example.se",
+      "name": "Anna Andersson",
+      "phone": "+46 70 123 45 67",
+      "type": "Consignee"
+     },
+     {
+      "address": {
+       "cityName": "STOCKHOLM",
+       "countryCode": "SE",
+       "postalCode": "11221",
+       "street": "HANTVERKARGATAN 21"
+      },
+      "id": "6023",
+      "name": "7-ELEVEN HANTVERKARGATAN 21",
+      "subType": "ParcelShop",
+      "type": "AccessPoint"
+     }
+    ],
+    "payerCode": {
+     "code": "1"
+    },
+    "pieces": [
+     {
+      "height": 10.0,
+      "length": 30.0,
+      "marksAndNumbers": "SANDBOX-TEST",
+      "numberOfPieces": 1,
+      "volume": 0.006,
+      "weight": 1.0,
+      "width": 20.0
+     }
+    ],
+    "productCode": "103",
+    "totalNumberOfPieces": 1,
+    "totalWeight": 1.0
+   },
+   "response": {
+    "status": "Succes",
+    "transportInstruction": {
+     "id": "2906992967",
+     "productCode": "103",
+     "totalNumberOfPieces": 1,
+     "totalWeight": 1.0,
+     "totalVolume": 0.006,
+     "totalLoadingMeters": 0.0,
+     "totalPalletPlaces": 0.0,
+     "maxPieceWeight": 1.0,
+     "minPieceWeight": 1.0,
+     "maxPieceHeight": 10.0,
+     "minPieceHeight": 10.0,
+     "payerCode": {
+      "code": "1"
+     },
+     "parties": [
+      {
+       "id": "999999",
+       "type": "Consignor",
+       "name": "Test Shipper AB",
+       "contactName": "Sven Svensson",
+       "address": {
+        "street": "Kungsgatan 1",
+        "cityName": "Stockholm",
+        "postalCode": "11143",
+        "countryCode": "SE"
+       },
+       "phone": "+46 8 123 456",
+       "email": "shipper@example.se"
+      },
+      {
+       "type": "Consignee",
+       "name": "Anna Andersson",
+       "contactName": "Anna Andersson",
+       "address": {
+        "street": "Drottninggatan 10",
+        "cityName": "Stockholm",
+        "postalCode": "11151",
+        "countryCode": "SE"
+       },
+       "phone": "+46 70 123 45 67",
+       "email": "anna.andersson@example.se"
+      },
+      {
+       "id": "6023",
+       "type": "AccessPoint",
+       "name": "7-ELEVEN HANTVERKARGATAN 21",
+       "address": {
+        "street": "HANTVERKARGATAN 21",
+        "cityName": "STOCKHOLM",
+        "postalCode": "11221",
+        "countryCode": "SE"
+       },
+       "subType": "ParcelShop"
+      }
+     ],
+     "additionalServices": {},
+     "pieces": [
+      {
+       "id": [
+        "373221512525304236"
+       ],
+       "marksAndNumbers": "SANDBOX-TEST",
+       "numberOfPieces": 1,
+       "weight": 1.0,
+       "volume": 0.006,
+       "width": 20.0,
+       "height": 10.0,
+       "length": 30.0
+      }
+     ],
+     "routingCode": "2LSE11221+02000000"
+    }
+   }
+  },
+  {
+   "endpoint": "POST /printapi/v1/print/printdocumentsbyid",
+   "http_status": 200,
+   "date": "2026-12-15T14:56:25Z",
+   "date_basis": "response Date header",
+   "request_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/005-booking-103.request.json",
+    "sha256": "c38ec4549e199952baf75446c8a1d1943e296dfe4bb790fffb19f4bc57636cf6"
+   },
+   "response_source": {
+    "path": "karrio-dhl-freight-sweden/sandbox/20261215-155620/005-booking-103.response.json",
+    "sha256": "redacted-2026-10-20"
+   },
+   "request": {
+    "options": {
+     "label": true,
+     "pageOptions": {
+      "pageType": "Label"
+     }
+    },
+    "shipmentIds": [
+     "2906992967"
+    ]
+   },
+   "response": {
+    "reports": [
+     {
+      "name": "label_2906992967.pdf",
+      "content": "<base64 omitted: 102648 characters>",
+      "contentType": "application/pdf",
+      "type": "Label",
+      "valid": true
+     }
+    ]
+   }
+  }
+ ]
+}

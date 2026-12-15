@@ -632,6 +632,24 @@ SUITE_BOOKINGS: typing.Tuple[typing.Tuple[str, str, str, str, str, typing.Tuple[
      "112 SE to SK home delivery with payer code 023 and consignee phone +421 2 1234 5678, then printed.",
      "112", "SE 11143 -> SK 81106", "20261109-100656", ("003-booking-112", "004-booking-112"),
      "test_booking_export.test_book_112_sk", 0),
+    ("booking-2906992967-103-se-se-auto-select.json",
+     "103 within SE booked with the service point auto-select option and no point, so the connector "
+     "booked the first point of its ten-point lookup, SE-602300 (7-ELEVEN HANTVERKARGATAN 21, 1.11 km), "
+     "as the four-digit terminal id 6023, then printed; the probe's own lookup of the same window "
+     "comes first.",
+     "103", "SE 11143 -> SE 11151", "20261215-155620",
+     ("001-service-points-auto-select-103-se", "003-booking-103", "004-booking-103",
+      "005-booking-103"),
+     "test_booking_pudo.test_book_103_service_point_auto_select_se", 2),
+    ("booking-2906992975-109-se-dk-auto-select.json",
+     "109 SE to DK booked with payer code 022, the service point auto-select option, and no point, "
+     "so the connector booked the first parcel:pick-up point of its ten-point lookup, ParcelShop "
+     "8009-115191, as the lookup id 115191, then printed; the probe's own lookup of the same window "
+     "comes first.",
+     "109", "SE 11143 -> DK 1620", "20261215-155620",
+     ("007-service-points-auto-select-109-dk", "009-booking-109", "010-booking-109",
+      "011-booking-109"),
+     "test_booking_pudo.test_book_109_service_point_auto_select_dk", 2),
 )
 
 for _name, _summary, _product, _route, _run, _stems, _test, _primary in SUITE_BOOKINGS:

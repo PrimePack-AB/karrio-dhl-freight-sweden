@@ -54,6 +54,7 @@ A manual capacity probe with the connector also ran once.
 | 2026-10-19 | 10:49 | suite | PickupRequest for 212 within SE through the connector's pickup create path |
 | 2026-10-19 | 10:54 | suite | PickupRequest for 212 within SE through the connector's pickup create path with the delivery place and a FreightPayer party |
 | 2026-11-09 | 09:06 | suite | 112 SK case |
+| 2026-12-15 | 14:56 | suite | 103 SE and 109 DK bookings with the service point auto-select option |
 
 Each finding cites one evidence file in `tests/dhl_freight_sweden/fixtures/sandbox/`.
 [Sandbox suite and evidence](../../development/traceability/sandbox-suite.md#evidence) describes the files' naming, metadata, and redaction, and how they are rebuilt byte for byte from the captures.
@@ -61,7 +62,7 @@ The `label` files come from the suite's print calls of bookings 2906761222, 2906
 
 ## Bookings
 
-All 49 bookings returned status `Succes`, a transport instruction id, at least one piece id, and a routing code, and every shipper was Stockholm SE 11143.
+All 51 bookings returned status `Succes`, a transport instruction id, at least one piece id, and a routing code, and every shipper was Stockholm SE 11143.
 Every booking had one piece of 1 kg and 30 × 20 × 10 cm, except 2906762477 with one piece of 2 kg and 30 × 20 × 15 cm and 2906788993 with two parcels of 1 kg and 30 × 20 × 10 cm each.
 None was cancelled, because the API Farm has no cancellation operation.
 The evidence files keep each booking's routing code; the routing codes that bear on a finding are quoted under [Deviations from manual v5.26](#deviations-from-manual-v526).
@@ -80,6 +81,9 @@ The direct-script bookings 2906761073 and 2906761081 and the connector-script bo
 | 2026-10-09 | 103 | SE → SE 11151 | payer code 1, ParcelShop SE-982000 sent as the four-digit terminal id 9820 | 2906771650 | [booking][b-650] |
 | 2026-10-15 | 103 | SE → SE 11151 | payer code 1, ParcelShop terminal id 9820, AccessPoint phone +46 8 982 000 added to the serialized request by the booking probe | 2906788324 | [label][lb-324] |
 | 2026-10-15 | 102 | SE → SE 11151 | payer code 1, two parcels carrying the piece references SANDBOX-PIECE-1 and SANDBOX-PIECE-2 | 2906788993 | [booking][b-993], [label][lb-993] |
+| 2026-12-15 | 103 | SE → SE 11151 | payer code 1, service point auto-select with no point, so the connector booked the first point of its ten-point lookup, ParcelShop SE-602300 (7-ELEVEN HANTVERKARGATAN 21, 1.11 km), as the terminal id 6023 | 2906992967 | [booking][b-967] |
+
+The 103 auto-select lookup for Drottninggatan 10 listed SE-602300 at 1.11 km first and the nearest point, SE-982000 at 0.58 km, eighth, so the connector booked the first point the locator returned rather than the nearest ([booking-2906992967][b-967]); the 109 lookup for Vesterbrogade 10, 1620 København V listed its ten points by ascending distance ([booking-2906992975][b-975]).
 
 The two-parcel booking 2906788993 was accepted on the first call, and the response lists one `pieces[]` row per parcel in request order, each with a single-item id list, while the print call returned one report bundling both parcel labels as a two-page PDF ([booking-2906788993][b-993], [label-2906788993][lb-993]).
 
@@ -118,6 +122,7 @@ The two-parcel booking 2906788993 was accepted on the first call, and the respon
 | 2026-10-13 | 202 | SE → DK 1620 | DAP, Consignor party id replaced by the seven-digit 1234567, an expected rejection DHL accepted | 2906784471 | [booking][b-471] |
 | 2026-10-13 | 109 | SE → DK 1620 | 022, ParcelShop sent as the lookup's `id` 115191 rather than its `servicePointId` 8009-115191 | 2906785361 | [booking][b-361] |
 | 2026-10-15 | 109 | SE → DK 1620 | 022, the lookup's ParcelShop with the AccessPoint id replaced by the invented six-digit 777777 by the booking probe | 2906788449 | [label][lb-449] |
+| 2026-12-15 | 109 | SE → DK 1620 | 022, service point auto-select with no point, so the connector booked the first `parcel:pick-up` point of its ten-point lookup, ParcelShop 8009-115191 (0.02 km), as the lookup's `id` 115191 | 2906992975 | [booking][b-975] |
 
 The response to 2906761867 (112 to FR) carried three `additionalInformation` entries the request did not send, `ChronoPostReference` `XY222000028`, `ChronopostLicencePlate` `0075004XY222000028336835250C`, and `CHRONOPOST` `"true"` ([booking-2906761867][b-867]).
 
@@ -459,6 +464,8 @@ These were never exercised:
 [b-463]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906784463-202-se-dk-consignor-12345.json
 [b-471]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906784471-202-se-dk-consignor-1234567.json
 [b-361]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906785361-109-se-dk-lookup-id.json
+[b-967]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json
+[b-975]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992975-109-se-dk-auto-select.json
 [r-22014-103]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/rejection-22014-202-se-dk-consignor-103.json
 [r-22014-abc]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/rejection-22014-202-se-dk-consignor-abc123.json
 [b-248]: ../../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906761248-601-se-dk.json
