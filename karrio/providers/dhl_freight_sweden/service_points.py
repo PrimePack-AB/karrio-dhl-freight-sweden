@@ -34,6 +34,8 @@ DEFAULT_MAX_ITEMS = 10
 REQUIRED_SERVICE_TYPES: typing.Dict[str, str] = {
     provider_units.ShippingService.dhl_freight_sweden_parcel_connect_b2c.name: "parcel:pick-up",
 }
+# Kilometres per unit of the locator's ``distanceUnit``.
+DISTANCE_UNITS_IN_KM: typing.Dict[str, float] = {"m": 0.001, "km": 1.0, "mi": 1.609344}
 # The in-band ``status`` of the error body synthesized for a code no window
 # point carries.
 SERVICE_POINT_CODE_NOT_FOUND = "SERVICE_POINT_CODE_NOT_FOUND"
@@ -175,27 +177,43 @@ def nearest_service_point(points: typing.List[dict]) -> typing.Optional[dict]:
     The locator does not always list its window in ascending distance (the
     2026-12-15 SE sandbox window listed SE-982000 at 0.58 km eighth,
     tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json).
-    Equal distances keep the carrier's order, and a point whose distance is
-    missing or not a finite number sorts after every point that has one, so
-    a window without any distance yields its first point.
+    Distances compare in kilometres after their ``distance_unit``
+    (``DISTANCE_UNITS_IN_KM``). Equal distances keep the carrier's order,
+    and a point whose distance is missing or not a finite number, or whose
+    unit is missing or unknown, sorts after every point that has a usable
+    distance, so a window without any yields its first point.
     """
     ranked = sorted(
         enumerate(points),
-        key=lambda entry: _distance_rank(entry[1].get("distance")) + (entry[0],),
+        key=lambda entry: _distance_rank(
+            entry[1].get("distance"), entry[1].get("distance_unit")
+        )
+        + (entry[0],),
     )
     return next((point for _, point in ranked), None)
 
 
-def _distance_rank(distance: typing.Any) -> typing.Tuple[int, float]:
+def _distance_rank(distance: typing.Any, unit: typing.Any) -> typing.Tuple[int, float]:
+    kilometres = _distance_in_km(distance, unit)
+    return (1, 0.0) if kilometres is None else (0, kilometres)
+
+
+def _distance_in_km(distance: typing.Any, unit: typing.Any) -> typing.Optional[float]:
+    scale = (
+        DISTANCE_UNITS_IN_KM.get(unit.strip().lower()) if isinstance(unit, str) else None
+    )
+    if scale is None:
+        return None
+
     if isinstance(distance, bool) or not isinstance(distance, (int, float, str)):
-        return (1, 0.0)
+        return None
 
     try:
         value = float(distance)
     except ValueError:
-        return (1, 0.0)
+        return None
 
-    return (0, value) if math.isfinite(value) else (1, 0.0)
+    return value * scale if math.isfinite(value) else None
 
 
 def _point_id_matches(code: str, point_id: typing.Any) -> bool:
