@@ -144,8 +144,10 @@ def match_service_point_code(
     ``service_point_id``, and any other code the ``id``, where a bare
     four-digit code also matches the ``SE-nnnn00`` id whose terminal form it
     is (§10.14.2.1 p231). Both sides are stripped and uppercased, and
-    several matching points resolve to the first in the response's carrier
-    distance order.
+    several matching points resolve to the first in the locator's response
+    order, which is not always ascending distance (the 2026-12-15 SE
+    sandbox window listed SE-982000 at 0.58 km eighth,
+    tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json).
     """
     normalized = str(code).strip().upper()
 

@@ -147,7 +147,7 @@ The lookup runs inside the booking, so it carries the recipient address exactly 
 
 The code's shape selects the field it matches: a `servicePointId`-shaped value (for example `8009-591371`, §10.14.2.2 p232) matches the lookup's unique `service_point_id`, and any other value the `id`, where a bare four-digit code also matches the `SE-nnnn00` id whose terminal form it is (§10.14.2.1 p231).
 Comparison strips and uppercases both sides.
-Ids are not unique per point — Åland's five Posti points share `3201` and PL's `101` covers several shops — so several matches resolve to the first in the response, which is the carrier's distance order, and the booking payload still carries the `id` as any explicit-options booking would.
+Ids are not unique per point — Åland's five Posti points share `3201` and PL's `101` covers several shops — so several matches resolve to the first in the locator's response order, which is not always ascending distance ([booking-2906992967](../../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)), and the booking payload still carries the `id` as any explicit-options booking would.
 The sub type follows the matched point's location type: `locker` books as `ParcelStation`, every other type as `ParcelShop`.
 
 The connector rebuilds the request through the pure builder with the synthesized options, so every rule on this page applies unchanged to a code-resolved booking: the per-product id semantics, the sub type eligibility table, the postal-code territory and exclusion rules, and the country checks.

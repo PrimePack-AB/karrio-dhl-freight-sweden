@@ -271,7 +271,7 @@ options = {"dhl_freight_sweden_service_point_code": "8009-591371"}
 ```
 
 The code's shape picks the field it is matched against: a `servicePointId`-shaped value such as `8009-591371` matches the lookup's unique `service_point_id`, and anything else the `id`, where a bare four-digit value also matches the `SE-nnnn00` id whose terminal form it is (§10.14.2.1 p231).
-Comparison strips and uppercases both sides, and several points sharing one `id` (Åland's `3201`, PL's `101`) resolve to the first in the carrier's distance order; the party still books the point's `id`, so the ambiguity is the same one the explicit options carry.
+Comparison strips and uppercases both sides, and several points sharing one `id` (Åland's `3201`, PL's `101`) resolve to the first in the locator's response order, which is not always ascending distance ([booking-2906992967](tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)); the party still books the point's `id`, so the ambiguity is the same one the explicit options carry.
 The access-point sub type follows the matched point's location type, `locker` booking as `ParcelStation` and every other type as `ParcelShop`, and the rebuilt request then passes through the same id checks, eligibility tables, and guards as an explicit-options booking.
 
 The option conflicts with the explicit family: both present fails before any request with `ServicePointCodeError` naming the code option and the offending explicit options.

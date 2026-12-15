@@ -20,7 +20,7 @@ Key decisions, ruled by the product owner on 2026-11-20:
 
 - The resolution is connector-internal and lives in the proxy; no karrio core, server, serializer, or dashboard change.
 - The membership window is the ten nearest points, requested with the booked service so the 109 `parcel:pick-up` drop applies, and with the parcel for capacity filtering.
-- Both identifier shapes are accepted: the lookup `id` and the `servicePointId`; ambiguous id matches resolve to the first point in carrier distance order.
+- Both identifier shapes are accepted: the lookup `id` and the `servicePointId`; ambiguous id matches resolve to the first point in the locator's response order.
 - The new option conflicts with the explicit service point option family: both present is a hard build-time error.
 - Failures surface as synthesized in-band errors through the shared error parser, matching the lookup API's own error convention.
 
@@ -158,8 +158,8 @@ The code's shape selects the comparison field, reusing the existing `SERVICE_POI
 | Anything else | `id` | For 103 the code may also be the bare four-digit terminal form, matched against the `SE-nnnn00` id |
 | Comparison | Strip and uppercase both sides | Letter-prefixed shapes are case-insensitive |
 
-Non-unique `id` values are documented (the Åland points share `3201`; PL `101` covers several shops): when several points match, the first in response order wins, which is the carrier's distance order.
-The ambiguity is carrier-inherent because the booking payload sends the `id` regardless; the resolution takes the nearest and names the point in the message trail.
+Non-unique `id` values are documented (the Åland points share `3201`; PL `101` covers several shops): when several points match, the first in response order wins, which is not always ascending distance: the 2026-12-15 SE sandbox window listed SE-982000 at 0.58 km eighth ([booking-2906992967](../tests/dhl_freight_sweden/fixtures/sandbox/booking-2906992967-103-se-se-auto-select.json)).
+The ambiguity is carrier-inherent because the booking payload sends the `id` regardless; the resolution takes the first match and names the point in the message trail.
 
 ### Synthesis and rebuild
 
