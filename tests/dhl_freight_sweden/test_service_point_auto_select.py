@@ -429,17 +429,48 @@ class TestDHLFreightServicePointAutoSelect(unittest.TestCase):
 class TestNearestServicePoint(unittest.TestCase):
     """The auto-select rule: smallest reported distance, carrier order breaks ties.
 
-    A point whose distance is missing or not a finite number sorts after
-    every point that has one.
+    Distances compare in one scale after their ``distance_unit`` (m, km, or
+    mi); a point whose distance is missing, not a finite number, or in a
+    missing or unknown unit sorts after every point that has one.
     """
 
     def _pick(self, *distances):
+        """Pick among points whose bare distances are in km.
+
+        A ``(distance, unit)`` pair sets the unit, ``_MISSING`` as the unit
+        leaves it out.
+        """
         points = [
-            {"id": f"P{index}", **({} if distance is _MISSING else {"distance": distance})}
+            {"id": f"P{index}", **_distance_fields(distance)}
             for index, distance in enumerate(distances)
         ]
         point = provider_service_points.nearest_service_point(points)
         return None if point is None else point["id"]
+
+    def test_units_compare_in_one_scale(self):
+        cases = [
+            ("metres below kilometres", ((0.8, "km"), (700, "m")), "P1"),
+            ("miles below metres", ((700, "m"), (0.4, "mi")), "P1"),
+            ("kilometres below miles", ((0.5, "mi"), (0.75, "km")), "P1"),
+            ("equal after conversion", ((1, "km"), (1000, "m")), "P0"),
+            ("unit case and spaces", ((0.9, "km"), (0.3, " KM ")), "P1"),
+            ("numeric text in metres", ((0.9, "km"), ("300", "m")), "P1"),
+        ]
+        for name, distances, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(self._pick(*distances), expected)
+
+    def test_missing_or_unknown_unit_sorts_last(self):
+        cases = [
+            ("absent unit", ((0.1, _MISSING), 2.0), "P1"),
+            ("null unit", ((0.1, None), 2.0), "P1"),
+            ("unknown unit", ((0.1, "ft"), 2.0), "P1"),
+            ("spelled-out unit", ((0.1, "metres"), 2.0), "P1"),
+            ("all without a known unit", ((0.1, "ft"), (0.05, None)), "P0"),
+        ]
+        for name, distances, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(self._pick(*distances), expected)
 
     def test_unordered_window_picks_the_nearest(self):
         self.assertEqual(self._pick(1.11, 0.83, 0.75, 0.58, 1.2), "P3")
@@ -471,6 +502,14 @@ class TestNearestServicePoint(unittest.TestCase):
 
 
 _MISSING = object()
+
+
+def _distance_fields(distance) -> dict:
+    value, unit = distance if isinstance(distance, tuple) else (distance, "km")
+    return {
+        **({} if value is _MISSING else {"distance": value}),
+        **({} if unit is _MISSING else {"distance_unit": unit}),
+    }
 
 
 AutoSelectPayload109 = _payload(
