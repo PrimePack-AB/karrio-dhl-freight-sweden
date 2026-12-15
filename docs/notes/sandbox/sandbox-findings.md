@@ -84,6 +84,7 @@ The direct-script bookings 2906761073 and 2906761081 and the connector-script bo
 | 2026-12-15 | 103 | SE → SE 11151 | payer code 1, service point auto-select with no point, so the connector booked the first point of its ten-point lookup, ParcelShop SE-602300 (7-ELEVEN HANTVERKARGATAN 21, 1.11 km), as the terminal id 6023 | 2906992967 | [booking][b-967] |
 
 The 103 auto-select lookup for Drottninggatan 10 listed SE-602300 at 1.11 km first and the nearest point, SE-982000 at 0.58 km, eighth, so the connector booked the first point the locator returned rather than the nearest ([booking-2906992967][b-967]); the 109 lookup for Vesterbrogade 10, 1620 København V listed its ten points by ascending distance ([booking-2906992975][b-975]).
+This 103 booking predates the auto-select sort: the connector then booked the locator's first point, and it now books the point with the smallest reported distance, which for this window is SE-982000 (tests/dhl_freight_sweden/test_service_point_auto_select_sandbox.py replays the recorded lookup).
 
 The two-parcel booking 2906788993 was accepted on the first call, and the response lists one `pieces[]` row per parcel in request order, each with a single-item id list, while the print call returned one report bundling both parcel labels as a two-page PDF ([booking-2906788993][b-993], [label-2906788993][lb-993]).
 
